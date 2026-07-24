@@ -1,4 +1,4 @@
-"""Run the corrected frozen v1.0 walk-forward portfolio backtest.
+"""Run the frozen v1.0 walk-forward portfolio backtest.
 
 Signals are calculated at the close and executed at the next open.  Read
 BACKTEST_SPEC.md before changing any rule in this file.
@@ -6,6 +6,7 @@ BACKTEST_SPEC.md before changing any rule in this file.
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from dataclasses import dataclass, field
@@ -75,8 +76,15 @@ class Position:
         return {self.ticker_a, self.ticker_b}
 
 
-def load_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    pairs = pd.read_parquet(BASELINE_PAIRS_FILE)
+def load_inputs(
+    pairs_file: Path = BASELINE_PAIRS_FILE,
+) -> tuple[
+    pd.DataFrame,
+    pd.DataFrame,
+    pd.DataFrame,
+    pd.DataFrame,
+]:
+    pairs = pd.read_parquet(pairs_file)
     open_prices = pd.read_parquet(OPEN_PANEL_FILE)
     close_prices = pd.read_parquet(CLOSE_PANEL_FILE)
     eligibility = pd.read_parquet(ELIGIBILITY_PANEL_FILE).astype(bool)
@@ -257,8 +265,18 @@ def performance_metrics(equity: pd.DataFrame, trades: pd.DataFrame) -> dict[str,
     return {key: (None if isinstance(value, float) and not np.isfinite(value) else value) for key, value in metrics.items()}
 
 
-def run_backtest() -> None:
-    pairs, open_prices, close_prices, eligibility = load_inputs()
+def run_backtest(
+    pairs_file: Path = BASELINE_PAIRS_FILE,
+    results_dir: Path = RESULTS_DIR,
+    experiment_label: str = (
+        "FROZEN BASELINE PORTFOLIO BACKTEST"
+    ),
+) -> dict[str, float | int | str | None]:
+    """Run one pair universe through the frozen portfolio engine."""
+
+    pairs, open_prices, close_prices, eligibility = (
+        load_inputs(pairs_file)
+    )
     month_pairs = pair_map_for_month(pairs)
     dates = close_prices.index
     positions: dict[str, Position] = {}
@@ -280,7 +298,7 @@ def run_backtest() -> None:
     start_idx = dates.get_loc(start_candidates[0])
 
     print("=" * 70)
-    print("FROZEN BASELINE PORTFOLIO BACKTEST")
+    print(experiment_label)
     print("=" * 70)
     print(f"Dates       : {dates[start_idx].date()} to {dates[-1].date()}")
     print(f"Pair rows   : {len(pairs):,}")
@@ -460,20 +478,37 @@ def run_backtest() -> None:
     for pos in positions.values():
         pos.pending_exit_reason = "open_at_dataset_end"
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
     orders_df = pd.DataFrame(orders)
     trades_df = pd.DataFrame(trades)
     equity_df = pd.DataFrame(equity_rows)
     positions_df = pd.DataFrame(position_rows)
     exposure_df = pd.DataFrame(exposure_rows)
-    orders_df.to_csv(RESULTS_DIR / "orders.csv", index=False)
-    trades_df.to_csv(RESULTS_DIR / "trades.csv", index=False)
-    positions_df.to_csv(RESULTS_DIR / "daily_positions.csv", index=False)
-    exposure_df.to_csv(RESULTS_DIR / "daily_exposure.csv", index=False)
-    equity_df.to_csv(RESULTS_DIR / "equity_curve.csv", index=False)
+    orders_df.to_csv(
+        results_dir / "orders.csv",
+        index=False,
+    )
+    trades_df.to_csv(
+        results_dir / "trades.csv",
+        index=False,
+    )
+    positions_df.to_csv(
+        results_dir / "daily_positions.csv",
+        index=False,
+    )
+    exposure_df.to_csv(
+        results_dir / "daily_exposure.csv",
+        index=False,
+    )
+    equity_df.to_csv(
+        results_dir / "equity_curve.csv",
+        index=False,
+    )
     metrics = performance_metrics(equity_df, trades_df)
     metrics["positions_open_at_dataset_end"] = len(positions)
-    with (RESULTS_DIR / "performance_metrics.json").open("w", encoding="utf-8") as file:
+    with (
+        results_dir / "performance_metrics.json"
+    ).open("w", encoding="utf-8") as file:
         json.dump(metrics, file, indent=2)
 
     print()
@@ -484,8 +519,50 @@ def run_backtest() -> None:
                 "maximum_drawdown", "win_rate", "profit_factor", "fraction_days_invested"]:
         print(f"{key:28s}: {metrics[key]}")
     print(f"{'open_at_dataset_end':28s}: {len(positions)}")
-    print(f"Results: {RESULTS_DIR}")
+    print(f"Results: {results_dir}")
+
+    return metrics
+
+
+def parse_arguments() -> argparse.Namespace:
+    """Parse optional experiment inputs without changing defaults."""
+
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run a pair universe through the frozen "
+            "walk-forward portfolio engine."
+        )
+    )
+    parser.add_argument(
+        "--pairs-file",
+        type=Path,
+        default=BASELINE_PAIRS_FILE,
+        help=(
+            "Pair-universe Parquet file. Defaults to "
+            "the frozen baseline pair universe."
+        ),
+    )
+    parser.add_argument(
+        "--results-dir",
+        type=Path,
+        default=RESULTS_DIR,
+        help=(
+            "Output directory. Defaults to data/results."
+        ),
+    )
+    parser.add_argument(
+        "--label",
+        default="FROZEN BASELINE PORTFOLIO BACKTEST",
+        help="Console label for this run.",
+    )
+
+    return parser.parse_args()
 
 
 if __name__ == "__main__":
-    run_backtest()
+    arguments = parse_arguments()
+    run_backtest(
+        pairs_file=arguments.pairs_file,
+        results_dir=arguments.results_dir,
+        experiment_label=arguments.label,
+    )
