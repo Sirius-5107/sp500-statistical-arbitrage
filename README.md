@@ -2,11 +2,11 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Research Status](https://img.shields.io/badge/status-baseline%20complete-2563EB)](reports/BASELINE_RESULTS.md)
+[![Research Status](https://img.shields.io/badge/status-placebo%20test%20complete-2563EB)](reports/MATCHED_PLACEBO_RESULTS.md)
 
 A reproducible walk-forward study of whether same-sector S&P 500 pairs selected with correlation and cointegration exhibit economically meaningful out-of-sample mean reversion.
 
-The project deliberately preserves its negative baseline result. Cointegration produced positive gross trading P&L, but the signal did not survive realistic execution and short-borrow costs.
+The project deliberately preserves negative results. The frozen cointegration baseline produced positive gross trading P&L but did not survive realistic costs. A pre-specified matched-placebo experiment then found no reliable evidence that cointegration qualification improved economic outcomes beyond same-sector correlation.
 
 ## Result at a glance
 
@@ -31,11 +31,36 @@ The central result is not that mean reversion was absent. Forty-four trades exit
 
 Read the full [baseline results report](reports/BASELINE_RESULTS.md) or the pre-result [backtest specification](BACKTEST_SPEC.md).
 
+### Incremental-information test
+
+Every one of the 298 qualified pair-months was matched to a same-month,
+same-sector candidate with nearly identical formation correlation that
+failed cointegration qualification.
+
+| Matched-placebo result | Qualified | Placebo |
+|---|---:|---:|
+| Pair-month snapshots | 298 | 298 |
+| Completed trades | 165 | 113 |
+| Gross trading P&L | +5.49% | +8.63% |
+| Net portfolio return | **-3.01%** | **+2.01%** |
+| Entry occurred | 51.34% | 36.24% |
+| Mean reversion occurred | 13.09% | 4.70% |
+| Stop loss occurred | 13.42% | 5.37% |
+
+Cointegration produced more entries and more mean reversions, but also more
+stop-outs and higher execution costs. Paired 95% bootstrap intervals for
+both gross and net P&L differences included zero. The experiment therefore
+found **no demonstrated incremental economic value**, rather than proving
+that either method is universally superior.
+
+Read the [matched-placebo results report](reports/MATCHED_PLACEBO_RESULTS.md)
+or its pre-result [experimental specification](PLACEBO_SPEC.md).
+
 ## Research question
 
 > Does rolling cointegration add out-of-sample information beyond same-sector return correlation, and is that information strong enough to survive realistic implementation costs?
 
-The current baseline answers the economic part of that question: not under the frozen portfolio rules and modeled costs. Milestone 2 will test the incremental-information question directly with a correlation-matched placebo.
+The baseline answers the economic part of that question negatively under the frozen portfolio rules and modeled costs. The matched-placebo experiment also found no statistically reliable improvement in gross or net pair-month P&L from cointegration qualification.
 
 ## Research design
 
@@ -49,6 +74,8 @@ flowchart TD
     F --> G["Monthly FDR correction"]
     G --> H["Frozen walk-forward portfolio"]
     H --> I["Costs, diagnostics, and reporting"]
+    G --> J["Correlation-matched failed-FDR placebo"]
+    J --> K["Paired outcome and bootstrap comparison"]
 ```
 
 ### Pair selection
@@ -110,13 +137,17 @@ Gross completed-trade P&L was positive, but execution costs exceeded it before b
 
 ![Exit diagnostics](reports/figures/04_exit_diagnostics.png)
 
-Profitable convergence and rapid breakdown coexisted. The next research stage tests whether cointegration adds information over correlation alone and whether stress regimes explain stop-outs without changing the frozen baseline.
+Profitable convergence and rapid breakdown coexisted. The matched-placebo
+test found that cointegration increased both behaviors without reliably
+improving P&L. The next research stages test full parameter and cost
+sensitivity, followed by the pre-specified market-stress filter.
 
 ## Repository structure
 
 ```text
 .
 |-- BACKTEST_SPEC.md
+|-- PLACEBO_SPEC.md
 |-- config.py
 |-- data/
 |   |-- metadata/          # committed compact summaries and cleaning decisions
@@ -127,6 +158,7 @@ Profitable convergence and rapid breakdown coexisted. The next research stage te
 |   `-- results/           # detailed backtest outputs; ignored
 |-- reports/
 |   |-- BASELINE_RESULTS.md
+|   |-- MATCHED_PLACEBO_RESULTS.md
 |   |-- figures/
 |   `-- tables/
 |-- scripts/
@@ -142,7 +174,10 @@ Profitable convergence and rapid breakdown coexisted. The next research stage te
 |   |-- build_baseline_pairs.py
 |   |-- run_spread_event.py
 |   |-- run_baseline_backtest.py
-|   `-- analyze_backtest.py
+|   |-- analyze_backtest.py
+|   |-- build_matched_placebo_pairs.py
+|   |-- run_matched_placebo_backtests.py
+|   `-- analyze_matched_placebo_outcomes.py
 `-- requirements.txt
 ```
 
@@ -191,6 +226,9 @@ python scripts/build_baseline_pairs.py
 python scripts/run_spread_event.py
 python scripts/run_baseline_backtest.py
 python scripts/analyze_backtest.py
+python scripts/build_matched_placebo_pairs.py
+python scripts/run_matched_placebo_backtests.py
+python scripts/analyze_matched_placebo_outcomes.py
 ```
 
 Yahoo Finance data is downloaded locally and intentionally excluded from Git. Exact results may change when Yahoo revises historical adjusted data or when the present-day S&P 500 constituent list changes.
@@ -217,14 +255,19 @@ Additional safeguards include same-issuer exclusion, documented data overrides, 
 - **Sparse sample:** only 165 completed baseline trades limit sector and subperiod inference.
 - **No profitability claim:** this repository documents a research result, not a deployable strategy.
 
-## Milestone 2
+## Research roadmap
 
-Planned experiments will remain separate from the frozen baseline:
+Completed:
 
-1. Correlation-matched placebo pairs that failed cointegration qualification
-2. Full predeclared cost and parameter sensitivity grids
-3. Expanding-history market-stress filter
-4. Breakdown-risk modeling only after the non-ML evidence is complete
+1. Frozen baseline portfolio and validation
+2. Correlation-matched placebo experiment
+3. Paired snapshot inference with 10,000 bootstrap replications
+
+Next:
+
+1. Full predeclared cost and parameter sensitivity grids
+2. Expanding-history market-stress filter
+3. Breakdown-risk modeling only after the non-ML evidence is complete
 
 The baseline will not be overwritten by later experiments, and full grids will be published without selecting only the best-performing cell.
 
