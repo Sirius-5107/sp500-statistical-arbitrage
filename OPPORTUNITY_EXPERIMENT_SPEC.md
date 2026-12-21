@@ -103,3 +103,31 @@ control calendar. Require exact expiry-on reproduction, test synthetic month
 rollovers and stop behavior, report full portfolio metrics and match original
 expiry exits to alternative trades by pair and signal/entry dates for diagnosis.
 Matching is descriptive and not a causal estimate because paths can diverge.
+
+## Step 7: continuous pair ranking (R1)
+
+Compare the frozen FDR control with three equal-capacity ranking arms (up to
+three pair-months per selection month): statistical-only, economic-only and
+50/50 percentile-rank blend. Use the existing 59,672 cap-20 bidirectional
+252-session test family. All ranking arms retain original non-FDR success,
+hedge-ratio, half-life, spread-variation and issuer filters; no hard FDR or
+positive-proxy gate. Compute monthly BH adjusted p on the full test family
+before non-FDR filtering. Higher statistical score is the within-month
+percentile rank of lower adjusted p; higher economic score is the percentile
+rank of higher proxy. Average ranks for ties; descending score then ascending
+pair_id for deterministic ties. Select top three across sectors, not per sector.
+The extra single-score arms isolate each component; no score weights or top-K
+search based on trading outcomes.
+
+Economic proxy per dollar of gross exposure: `min(2-0.5, 2*(1-2**(-20/h)))
+* sigma/(1+abs(beta)) - 2*0.001 - (0.03*20/252)*max(1,abs(beta))/(1+abs(beta))`.
+Here h is fitted half-life, sigma fitted log-spread SD. The first term is a
+first-order conversion from spread reversion to gross leg exposure, capped
+at the mean-reversion target; the last term assumes the larger short-leg
+weight and full holding horizon. This is a conservative cost approximation,
+not expected realized P&L: ignores gap, entry probability, stop, model error,
+and changing leg value. All quantities known at formation close. Use original
+lower-p-value spread direction, 2 sigma entry, original expiry/exit/stop,
+portfolio constraints and costs; preserve existing signal-priority rule
+(adjusted p as existing tiebreak), compare identical full control calendar.
+Exact control reproduction required; record rank distributions and overlap.
