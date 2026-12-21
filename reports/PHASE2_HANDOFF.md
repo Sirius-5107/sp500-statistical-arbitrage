@@ -1,3 +1,5 @@
+> Historical checkpoint: model fitting, portfolio evaluation and robustness are now complete. See the [consolidated study](STATISTICAL_ARBITRAGE_RESEARCH_STUDY.md) and [next-edge plan](NEXT_EDGE_RESEARCH_PLAN.md). The original status below is retained as research history.
+
 # Phase 2 handoff — regime research design
 
 Status: design and input construction complete, December 18, 2026.

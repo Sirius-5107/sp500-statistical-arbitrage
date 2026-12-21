@@ -1,6 +1,8 @@
 # S&P 500 statistical arbitrage — research branch
 
-A walk-forward investigation of same-sector pairs trading and whether market-regime gating can improve a defensible, cost-aware control. This branch preserves negative findings rather than optimizing parameters against the historical test period.
+A walk-forward investigation of same-sector pairs trading and whether market-regime gating can improve a defensible, cost-aware control. The completed study preserves negative findings rather than optimizing parameters against the historical test period. **No robust economic edge was demonstrated.**
+
+Start with the [consolidated research study](reports/STATISTICAL_ARBITRAGE_RESEARCH_STUDY.md), then the [next-edge research plan](reports/NEXT_EDGE_RESEARCH_PLAN.md).
 
 ## Current findings (reconstructed 502-stock sample)
 
@@ -42,7 +44,9 @@ Formation-window sensitivity uses a later common start (January 2002) and is doc
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; models now fitted in Phase 4.1.
 3. **Opportunity-generation diagnosis - complete.** All individual hypotheses, economic tradability and three limited combinations complete; opportunity research closed pending independent validation.
-4. **Regime models and economic evaluation - planned.** [Phase 4 plan](PHASE4_PLAN.md): original frozen control plus two exploratory challengers (cap 30 + expiry off and original economic ranking with expiry on); volatility, KMeans, Gaussian HMM, causal entry gating, costs, uncertainty, placebo and validation. [Phase 4.0–4.1 completed](reports/regime/PHASE4_MODELS_RESULTS.md): common-date references, 20 folds and causal gate files. [Phase 4.2–4.3](reports/regime/PHASE4_ECONOMIC_RESULTS.md): all nine gated arms underperform their own references; bootstrap, actual 2x-cost and all 597 placebo runs complete; [robustness](reports/regime/PHASE4_ROBUSTNESS_RESULTS.md) and [final assessment](reports/FINAL_RESEARCH_ASSESSMENT.md). No robust economic edge demonstrated; independent validation unresolved.
+4. **Regime models and economic evaluation - complete (negative result).** [Phase 4 plan](PHASE4_PLAN.md): original frozen control plus two exploratory challengers (cap 30 + expiry off and original economic ranking with expiry on); volatility, KMeans, Gaussian HMM, causal entry gating, costs, uncertainty, placebo and validation. [Phase 4.0–4.1 completed](reports/regime/PHASE4_MODELS_RESULTS.md): common-date references, 20 folds and causal gate files. [Phase 4.2–4.3](reports/regime/PHASE4_ECONOMIC_RESULTS.md): all nine gated arms underperform their own references; bootstrap, actual 2x-cost and all 597 placebo runs complete; [robustness](reports/regime/PHASE4_ROBUSTNESS_RESULTS.md) and [final assessment](reports/FINAL_RESEARCH_ASSESSMENT.md). No robust economic edge demonstrated; independent validation unresolved.
+
+5. **New economic-edge discovery - proposed, not started.** Awaiting direction on idea sources and approval of [research hurdles](reports/NEXT_EDGE_RESEARCH_PLAN.md); this historical study is closed.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).
 
