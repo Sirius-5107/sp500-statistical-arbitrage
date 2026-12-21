@@ -14,6 +14,8 @@ A walk-forward investigation of same-sector pairs trading and whether market-reg
 | Candidate cap 10 | 95 | -2.11% | -0.077 | -5.32% |
 | Candidate cap 30 | 157 | +5.00% | +0.141 | -5.80% |
 | Candidate cap 50 | 159 | -8.04% | -0.230 | -9.11% |
+| Fixed alphabetical direction | 209 | -9.13% | -0.193 | -10.70% |
+| Adjusted minimum p-value | 153 | -3.16% | -0.080 | -7.11% |
 
 All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs. The broader raw-p arm increases turnover without materially increasing gross P&L. These are exploratory historical comparisons, not evidence of out-of-sample profitability. The older 503-stock baseline and matched-placebo results remain separate (different input snapshot and engine).
 
@@ -23,7 +25,7 @@ Formation-window sensitivity uses a later common start (January 2002) and is doc
 
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; no regime models fitted yet.
-3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap and formation window complete; regression direction, expiry and alternative selection next; limited combinations afterward.
+3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window and regression direction complete; expiry and alternative selection next; limited combinations afterward.
 4. **Regime models and economic evaluation — pending.** Volatility, KMeans and Gaussian HMM, causal filtering, control comparisons and dependence-aware inference.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).

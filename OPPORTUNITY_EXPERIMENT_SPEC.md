@@ -73,3 +73,20 @@ Common cash start is the first eligible month-end with at least 504 prior
 sessions; all arms end July 13, 2026. No earlier trades. Recompute each arm's
 FDR within its monthly test family; do not tune to returns. Preserve full
 monthly test records, common-date results, hashes and all variants.
+
+## Step 5: regression-direction ablation (D1)
+
+Approved alphabetical ticker_1 as the fixed dependent variable, determined
+before observing directional p-values. Compare (i) original maximum of
+p1,p2, (ii) p1 only with ticker_1-on-ticker_2 trading spread, (iii)
+min(1,2*min(p1,p2)) with the lower-p-value trading spread. The latter applies
+a within-pair Bonferroni correction before monthly BH FDR; these two-stage
+procedures do not guarantee realized FDR under arbitrary cross-pair dependence.
+Use the original frozen 252-session cap-20 test family, FDR 10%, economic
+qualification filters on the actual trading spread, unchanged execution and
+costs, common 2001-02-28 to 2026-07-13 dates. Re-estimate the fixed-direction
+spread using only the original formation prices. The fixed arm changes both
+hypothesis-test normalization and its corresponding spread, not only a p-value;
+corrected-min vs maximum isolates p-value rule while preserving spread choice.
+No unadjusted minimum p-value arm; no parameter selection from returns.
+Require exact baseline reproduction and report all three arms.
