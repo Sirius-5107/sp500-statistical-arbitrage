@@ -1,0 +1,22 @@
+{
+  "candidate_rows": 521504,
+  "initial_tests": 133300,
+  "same_issuer_removed": 0,
+  "tested_cap20": 59672,
+  "successful": 59672,
+  "months_total": 306,
+  "qualified": 275,
+  "active_months": 103,
+  "individual_pass": {
+    "passes_fdr": 275,
+    "passes_half_life": 58891,
+    "passes_hedge_ratio": 56141,
+    "passes_spread_variation": 59672
+  },
+  "extra_if_removed": {
+    "passes_fdr": 55098,
+    "passes_half_life": 0,
+    "passes_hedge_ratio": 0,
+    "passes_spread_variation": 0
+  }
+}

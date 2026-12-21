@@ -1,0 +1,4 @@
+arm,tested_pair_months,fdr_pass_rows,qualified_pair_months,months_with_pairs,overlap_control,added_vs_control,lost_vs_control
+maximum,59672,275,275,103,275,0,0
+fixed_ticker1,59672,509,500,128,275,225,0
+adjusted_min,59672,329,327,105,242,85,33

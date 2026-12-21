@@ -1,276 +1,81 @@
-# S&P 500 Statistical Arbitrage Research
+# S&P 500 statistical arbitrage — research branch
 
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Research Status](https://img.shields.io/badge/status-placebo%20test%20complete-2563EB)](reports/MATCHED_PLACEBO_RESULTS.md)
+A walk-forward investigation of same-sector pairs trading and whether market-regime gating can improve a defensible, cost-aware control. The completed study preserves negative findings rather than optimizing parameters against the historical test period. **No robust economic edge was demonstrated.**
 
-A reproducible walk-forward study of whether same-sector S&P 500 pairs selected with correlation and cointegration exhibit economically meaningful out-of-sample mean reversion.
+Start with the [consolidated research study](reports/STATISTICAL_ARBITRAGE_RESEARCH_STUDY.md), then the [next-edge research plan](reports/NEXT_EDGE_RESEARCH_PLAN.md).
 
-The project deliberately preserves negative results. The frozen cointegration baseline produced positive gross trading P&L but did not survive realistic costs. A pre-specified matched-placebo experiment then found no reliable evidence that cointegration qualification improved economic outcomes beyond same-sector correlation.
+## Current findings (reconstructed 502-stock sample)
 
-## Result at a glance
+| Experiment | Trades | Net return | Sharpe | Max drawdown |
+|---|---:|---:|---:|---:|
+| Control V2: 10% FDR, 2 sigma | 144 | -0.29% | -0.003 | -4.85% |
+| FDR 20% | 257 | -5.57% | -0.106 | -10.29% |
+| Raw p <= 0.05 | 1,321 | -43.63% | -0.557 | -46.56% |
+| Entry 1.5 sigma | 183 | -3.74% | -0.090 | -7.28% |
+| Entry 2.5 sigma | 102 | -1.80% | -0.059 | -5.03% |
+| Candidate cap 10 | 95 | -2.11% | -0.077 | -5.32% |
+| Candidate cap 30 | 157 | +5.00% | +0.141 | -5.80% |
+| Candidate cap 50 | 159 | -8.04% | -0.230 | -9.11% |
+| Fixed alphabetical direction | 209 | -9.13% | -0.193 | -10.70% |
+| Adjusted minimum p-value | 153 | -3.16% | -0.080 | -7.11% |
+| Qualification expiry off | 144 | +1.35% | +0.045 | -4.96% |
+| Statistical ranking | 433 | -26.64% | -0.547 | -28.05% |
+| Economic ranking | 210 | +21.07% | +0.185 | -17.05% |
+| Equal-blend ranking | 300 | -23.11% | -0.239 | -32.20% |
+| Correlation bridge | 290 | -6.76% | -0.153 | -10.35% |
+| Pure correlation | 301 | -5.86% | -0.137 | -9.43% |
+| Matched FDR-qualified | 111 | -4.20% | -0.138 | -6.97% |
+| Matched FDR-rejected | 84 | -0.49% | -0.010 | -3.67% |
+| Cap 30 + expiry off | 156 | +10.33% | +0.259 | -4.15% |
+| Economic ranking + expiry off | 201 | +6.45% | +0.074 | -17.09% |
 
-| Metric | Frozen baseline |
-|---|---:|
-| Evaluation period | March 2001 to July 2026 |
-| Securities | 503 current S&P 500 constituents |
-| Completed trades | 165 |
-| Gross trading P&L | +5.49% |
-| Execution costs | -6.43% |
-| Short-borrow costs | -2.06% |
-| Net return | **-3.01%** |
-| Annualized return | -0.12% |
-| Sharpe ratio | -0.07 |
-| Maximum drawdown | -6.50% |
-| Win rate | 45.45% |
-| Days invested | 15.73% |
+All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs. The broader raw-p arm increases turnover without materially increasing gross P&L. These are exploratory historical comparisons, not evidence of out-of-sample profitability. The older 503-stock baseline and matched-placebo results remain separate (different input snapshot and engine).
 
-![Baseline P&L attribution](reports/figures/03_pnl_attribution.png)
+Ranking results are exploratory: the economic-only arm has one terminal open position and five best completed trades contributed more than its entire cumulative gain; no control replacement. See [R1](reports/opportunity_generation/PHASE25_RANKING_RESULTS.md).
 
-The central result is not that mean reversion was absent. Forty-four trades exited through the mean-reversion rule and contributed +21.16% net P&L. However, stop-loss exits contributed -18.65%, qualification expiry contributed -5.27%, and implementation costs erased the remaining gross edge.
+Direct [persistence analysis](reports/opportunity_generation/PHASE25_PERSISTENCE_RESULTS.md) found higher short-run mean-band visits but greater long-run normalized deviations among qualified versus correlation-matched rejected pairs. Different formation spread scales and selection effects prevent causal interpretation.
 
-Read the full [baseline results report](reports/BASELINE_RESULTS.md) or the pre-result [backtest specification](BACKTEST_SPEC.md).
+[H-E](reports/opportunity_generation/PHASE25_ECONOMIC_TRADABILITY_RESULTS.md) found that matched qualified snapshots had more entries and less-negative independent event outcomes but worse portfolio net return than economically matched rejections; uncertainty spans zero. [B1](reports/opportunity_generation/PHASE25_COMBINATIONS_RESULTS.md) found cap 30 + expiry off improved its historical base, but gains concentrate in 2008–12; no control replacement.
 
-### Incremental-information test
-
-Every one of the 298 qualified pair-months was matched to a same-month,
-same-sector candidate with nearly identical formation correlation that
-failed cointegration qualification.
-
-| Matched-placebo result | Qualified | Placebo |
-|---|---:|---:|
-| Pair-month snapshots | 298 | 298 |
-| Completed trades | 165 | 113 |
-| Gross trading P&L | +5.49% | +8.63% |
-| Net portfolio return | **-3.01%** | **+2.01%** |
-| Entry occurred | 51.34% | 36.24% |
-| Mean reversion occurred | 13.09% | 4.70% |
-| Stop loss occurred | 13.42% | 5.37% |
-
-Cointegration produced more entries and more mean reversions, but also more
-stop-outs and higher execution costs. Paired 95% bootstrap intervals for
-both gross and net P&L differences included zero. The experiment therefore
-found **no demonstrated incremental economic value**, rather than proving
-that either method is universally superior.
-
-Read the [matched-placebo results report](reports/MATCHED_PLACEBO_RESULTS.md)
-or its pre-result [experimental specification](PLACEBO_SPEC.md).
-
-## Research question
-
-> Does rolling cointegration add out-of-sample information beyond same-sector return correlation, and is that information strong enough to survive realistic implementation costs?
-
-The baseline answers the economic part of that question negatively under the frozen portfolio rules and modeled costs. The matched-placebo experiment also found no statistically reliable improvement in gross or net pair-month P&L from cointegration qualification.
-
-## Research design
-
-```mermaid
-flowchart TD
-    A["Current S&P 500 constituents"] --> B["Adjusted daily OHLCV"]
-    B --> C["Validation and documented cleaning"]
-    C --> D["Aligned price and eligibility panels"]
-    D --> E["Same-sector correlation candidates"]
-    E --> F["Bidirectional Engle-Granger tests"]
-    F --> G["Monthly FDR correction"]
-    G --> H["Frozen walk-forward portfolio"]
-    H --> I["Costs, diagnostics, and reporting"]
-    G --> J["Correlation-matched failed-FDR placebo"]
-    J --> K["Paired outcome and bootstrap comparison"]
-```
-
-### Pair selection
-
-- Same GICS sector
-- 252-session formation window
-- At least 200 overlapping return observations
-- Minimum return correlation of 0.50
-- Maximum 10 partners per security
-- Maximum 20 tested candidates per sector and month
-- Same-issuer share classes excluded using CIK
-- Bidirectional Engle-Granger tests on log prices
-- Conservative p-value: the larger p-value from the two regression directions
-- Monthly Benjamini-Hochberg false-discovery-rate control at 10%
-- Positive hedge ratio from 0.10 to 10.0
-- Estimated half-life from 2 to 60 sessions
-
-### Frozen trading rules
-
-- Signal generated at the close; execution at the next available open
-- First-touch entry when `2 <= |z| < 4`
-- Mean-reversion exit when `|z| <= 0.5`
-- Stop when `|z| >= 4`
-- Maximum holding period of 20 sessions
-- Close when the pair fails the next monthly qualification
-- Maximum five simultaneous pairs
-- Maximum one active pair per security
-- Maximum 20% entry-time gross exposure per pair
-- 10 basis points of one-way execution cost per traded leg
-- 3% annualized short-borrow cost
-
-All baseline decisions were documented in [BACKTEST_SPEC.md](BACKTEST_SPEC.md) before portfolio results were evaluated.
-
-## What the baseline found
-
-### Historical cointegration was rare
-
-- 527,295 rolling candidate snapshots
-- 135,543 bidirectional cointegration tests
-- 298 qualified pair-months in the locked baseline
-- 136 unique qualified pairs
-- Only 105 of 306 selection months contained at least one qualified pair
-
-### Out-of-sample convergence was unstable
-
-The event study recorded 168 entry events:
-
-- 33.3% reached `|z| <= 1.0`
-- 23.2% reached `|z| <= 0.5`
-- 14.9% crossed the fitted spread mean
-
-### Trading frictions mattered more than the final headline suggests
-
-![Baseline equity curve](reports/figures/01_net_equity_curve.png)
-
-Gross completed-trade P&L was positive, but execution costs exceeded it before borrow costs were included. This distinguishes a weak, expensive signal from a strategy with no observable mean-reversion effect.
-
-### Relationship breakdown was the dominant failure mode
-
-![Exit diagnostics](reports/figures/04_exit_diagnostics.png)
-
-Profitable convergence and rapid breakdown coexisted. The matched-placebo
-test found that cointegration increased both behaviors without reliably
-improving P&L. The next research stages test full parameter and cost
-sensitivity, followed by the pre-specified market-stress filter.
-
-## Repository structure
-
-```text
-.
-|-- BACKTEST_SPEC.md
-|-- PLACEBO_SPEC.md
-|-- config.py
-|-- data/
-|   |-- metadata/          # committed compact summaries and cleaning decisions
-|   |-- raw/               # downloaded data; ignored
-|   |-- processed/         # cleaned security files; ignored
-|   |-- panels/            # aligned matrices; ignored
-|   |-- research/          # large generated research files; ignored
-|   `-- results/           # detailed backtest outputs; ignored
-|-- reports/
-|   |-- BASELINE_RESULTS.md
-|   |-- MATCHED_PLACEBO_RESULTS.md
-|   |-- figures/
-|   `-- tables/
-|-- scripts/
-|   |-- download_constituents.py
-|   |-- download_prices.py
-|   |-- validate_data.py
-|   |-- inspect_anomalies.py
-|   |-- build_processed_data.py
-|   |-- build_panels.py
-|   |-- generate_candidates.py
-|   |-- test_cointegration.py
-|   |-- analyze_cointegration_sensitivity.py
-|   |-- build_baseline_pairs.py
-|   |-- run_spread_event.py
-|   |-- run_baseline_backtest.py
-|   |-- analyze_backtest.py
-|   |-- build_matched_placebo_pairs.py
-|   |-- run_matched_placebo_backtests.py
-|   `-- analyze_matched_placebo_outcomes.py
-`-- requirements.txt
-```
-
-## Reproducing the study
-
-### 1. Clone and create an environment
-
-```bash
-git clone https://github.com/Sirius-5107/sp500-statistical-arbitrage.git
-cd sp500-statistical-arbitrage
-python -m venv .venv
-```
-
-Activate it on Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Or on macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-Install the dependencies:
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 2. Run the pipeline
-
-```bash
-python scripts/download_constituents.py
-python scripts/download_prices.py
-python scripts/validate_data.py
-python scripts/inspect_anomalies.py
-python scripts/build_processed_data.py
-python scripts/build_panels.py
-python scripts/generate_candidates.py
-python scripts/test_cointegration.py
-python scripts/analyze_cointegration_sensitivity.py
-python scripts/build_baseline_pairs.py
-python scripts/run_spread_event.py
-python scripts/run_baseline_backtest.py
-python scripts/analyze_backtest.py
-python scripts/build_matched_placebo_pairs.py
-python scripts/run_matched_placebo_backtests.py
-python scripts/analyze_matched_placebo_outcomes.py
-```
-
-Yahoo Finance data is downloaded locally and intentionally excluded from Git. Exact results may change when Yahoo revises historical adjusted data or when the present-day S&P 500 constituent list changes.
-
-## Validation and research integrity
-
-The baseline implementation passed the following checks:
-
-- Trade P&L reconciles to final equity within floating-point tolerance
-- Every entry executes strictly after its signal
-- Every exit executes strictly after its exit signal
-- No trade begins beyond the stop boundary
-- No security appears in two simultaneous pairs
-- The portfolio holds at most five active pairs
-
-Additional safeguards include same-issuer exclusion, documented data overrides, monthly multiple-testing correction, deterministic signal ranking, next-open execution, realistic costs, and preservation of negative results.
-
-## Limitations
-
-- **Survivorship bias:** the universe uses current constituents rather than point-in-time S&P 500 membership.
-- **Research-grade data:** Yahoo Finance is not an institutional point-in-time market-data source.
-- **Simplified execution:** fixed costs replace security-specific bid-ask spread and market-impact models.
-- **Borrow assumptions:** security-specific borrow fees and locate availability are not modeled.
-- **Sparse sample:** only 165 completed baseline trades limit sector and subperiod inference.
-- **No profitability claim:** this repository documents a research result, not a deployable strategy.
+Formation-window sensitivity uses a later common start (January 2002) and is documented separately in [F1](reports/opportunity_generation/PHASE25_FORMATION_RESULTS.md): 126/252/504 sessions generated 104/142/141 trades and +0.51%/-1.10%/-6.07% net return. These results are not directly comparable with the full-calendar table above.
 
 ## Research roadmap
 
-Completed:
+1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
+2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; models now fitted in Phase 4.1.
+3. **Opportunity-generation diagnosis - complete.** All individual hypotheses, economic tradability and three limited combinations complete; opportunity research closed pending independent validation.
+4. **Regime models and economic evaluation - complete (negative result).** [Phase 4 plan](PHASE4_PLAN.md): original frozen control plus two exploratory challengers (cap 30 + expiry off and original economic ranking with expiry on); volatility, KMeans, Gaussian HMM, causal entry gating, costs, uncertainty, placebo and validation. [Phase 4.0–4.1 completed](reports/regime/PHASE4_MODELS_RESULTS.md): common-date references, 20 folds and causal gate files. [Phase 4.2–4.3](reports/regime/PHASE4_ECONOMIC_RESULTS.md): all nine gated arms underperform their own references; bootstrap, actual 2x-cost and all 597 placebo runs complete; [robustness](reports/regime/PHASE4_ROBUSTNESS_RESULTS.md) and [final assessment](reports/FINAL_RESEARCH_ASSESSMENT.md). No robust economic edge demonstrated; independent validation unresolved.
 
-1. Frozen baseline portfolio and validation
-2. Correlation-matched placebo experiment
-3. Paired snapshot inference with 10,000 bootstrap replications
+5. **New economic-edge discovery - proposed, not started.** Awaiting direction on idea sources and approval of [research hurdles](reports/NEXT_EDGE_RESEARCH_PLAN.md); this historical study is closed.
 
-Next:
+Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).
 
-1. Full predeclared cost and parameter sensitivity grids
-2. Expanding-history market-stress filter
-3. Breakdown-risk modeling only after the non-ML evidence is complete
+## Repository guide
 
-The baseline will not be overwritten by later experiments, and full grids will be published without selecting only the best-performing cell.
+| Location | Role |
+|---|---|
+| `config.py` | Data paths and frozen research parameters |
+| `scripts/` | Data preparation, selection, execution, analysis and historical audit entry points; see [script guide](scripts/README.md) |
+| `tests/` | Synthetic execution, leakage and feature arithmetic tests |
+| `reports/` | Historical baseline, reconstruction, corrected control, and research checkpoints |
+| `reports/opportunity_generation/` | Protocol-linked ablation results and compact machine-readable comparisons |
+| `data/metadata/` | Documented cleaning overrides and small reproducibility metadata |
+| `data/raw/`, `data/processed/`, `data/panels/`, `data/research/`, `data/benchmark/`, `data/results/` | Generated inputs/outputs; ignored by Git |
 
-## License
+## Reproduction
 
-Released under the [MIT License](LICENSE).
+Python 3.11+ is required. Install with `python -m pip install -r requirements.txt`. Run `python -m pytest -q tests` for synthetic tests. For a new data snapshot, follow the [pipeline guide](scripts/README.md); downloads may differ from the recorded data. For an already reconstructed dataset, reproduce the common-date experiments:
+
+```powershell
+python scripts/run_opportunity_qualification.py
+python scripts/run_opportunity_entry.py
+```
+
+These runners check against the existing frozen `data/results/control_v2` ledger; it must first be generated with the original control settings. Run `python scripts/run_baseline_backtest.py --results-dir data/results/control_v2 --label "UNCONDITIONAL CONTROL V2"` before running the experiments on a regenerated dataset. The archived comparisons use separately named output directories. Exact December 2026 results depend on the recorded input hashes; Yahoo Finance can revise history, so fresh downloads are not guaranteed to match.
+
+## Limitations
+
+Current constituents projected backward are not point-in-time membership; selection and survivorship biases affect all arms. Adjusted daily Yahoo data, simplified execution and short-borrow assumptions, sparse trade events and post-baseline exploration limit inference. No strategy is claimed deployable. The original research history is preserved in [BASELINE_RESULTS.md](reports/BASELINE_RESULTS.md) and [MATCHED_PLACEBO_RESULTS.md](reports/MATCHED_PLACEBO_RESULTS.md).
+
+MIT licensed.
+

@@ -1,7 +1,7 @@
-"""Run the frozen v1.0 walk-forward portfolio backtest.
+"""Run the unconditional v2 walk-forward portfolio backtest.
 
-Signals are calculated at the close and executed at the next open.  Read
-BACKTEST_SPEC.md before changing any rule in this file.
+Signals are calculated at the close and executed at the next open. Read
+BACKTEST_SPEC.md and CONTROL_SPEC_V2.md before changing any rule in this file.
 """
 
 from __future__ import annotations
@@ -159,9 +159,32 @@ def portfolio_value(cash: float, positions: dict[str, Position], prices: pd.Seri
     for pos in positions.values():
         pa = prices.get(pos.ticker_a, np.nan)
         pb = prices.get(pos.ticker_b, np.nan)
-        if valid_price(pa) and valid_price(pb):
-            value += pos.shares_a * pa + pos.shares_b * pb
+        if not (valid_price(pa) and valid_price(pb)):
+            raise ValueError(f"Missing valuation mark for {pos.pair_id}")
+        value += pos.shares_a * pa + pos.shares_b * pb
     return float(value)
+
+
+def mark_held_prices(positions, prices, last_marks):
+    """Use observed prices or the last known mark, never for fills."""
+    marked = prices.copy()
+    stale = set()
+    for pos in positions.values():
+        for ticker in pos.tickers:
+            price = prices.get(ticker, np.nan)
+            if valid_price(price):
+                last_marks[ticker] = float(price)
+            else:
+                stale.add(ticker)
+                marked[ticker] = last_marks[ticker]
+    return marked, stale
+
+
+def request_exit(pos, reason, date):
+    """Keep the first exit decision even when a fill must wait."""
+    if pos.pending_exit_reason is None:
+        pos.pending_exit_reason = reason
+        pos.exit_signal_date = date
 
 
 def close_position(
@@ -170,12 +193,13 @@ def close_position(
     prices: pd.Series,
     cash: float,
     reason: str,
+    execution_cost_rate: float = ONE_WAY_COST_RATE,
 ) -> tuple[float, dict, list[dict]]:
     pa = float(prices[pos.ticker_a])
     pb = float(prices[pos.ticker_b])
     sale_value = pos.shares_a * pa + pos.shares_b * pb
     exit_gross = abs(pos.shares_a * pa) + abs(pos.shares_b * pb)
-    exit_cost = exit_gross * ONE_WAY_COST_RATE
+    exit_cost = exit_gross * execution_cost_rate
     cash += sale_value - exit_cost
 
     entry_net = pos.shares_a * pos.entry_price_a + pos.shares_b * pos.entry_price_b
@@ -220,10 +244,10 @@ def close_position(
     orders = [
         {"date": date, "pair_id": pos.pair_id, "ticker": pos.ticker_a,
          "side": "SELL" if pos.shares_a > 0 else "BUY", "shares": abs(pos.shares_a),
-         "price": pa, "reason": reason, "cost": abs(pos.shares_a * pa) * ONE_WAY_COST_RATE},
+         "price": pa, "reason": reason, "cost": abs(pos.shares_a * pa) * execution_cost_rate},
         {"date": date, "pair_id": pos.pair_id, "ticker": pos.ticker_b,
          "side": "SELL" if pos.shares_b > 0 else "BUY", "shares": abs(pos.shares_b),
-         "price": pb, "reason": reason, "cost": abs(pos.shares_b * pb) * ONE_WAY_COST_RATE},
+         "price": pb, "reason": reason, "cost": abs(pos.shares_b * pb) * execution_cost_rate},
     ]
     return cash, trade, orders
 
@@ -269,16 +293,35 @@ def run_backtest(
     pairs_file: Path = BASELINE_PAIRS_FILE,
     results_dir: Path = RESULTS_DIR,
     experiment_label: str = (
-        "FROZEN BASELINE PORTFOLIO BACKTEST"
+        "UNCONDITIONAL CONTROL V2"
     ),
+    *,
+    evaluation_start: pd.Timestamp | None = None,
+    entry_threshold: float = ENTRY_Z,
+    expire_on_qualification_loss: bool = True,
+    first_signal_date: pd.Timestamp | None = None,
+    entry_gate: pd.Series | None = None,
+    cost_multiplier: float = 1.0,
+    write_ledgers: bool = True,
+    quiet: bool = False,
 ) -> dict[str, float | int | str | None]:
     """Run one pair universe through the frozen portfolio engine."""
+    if not np.isfinite(cost_multiplier) or cost_multiplier < 0:
+        raise ValueError("Cost multiplier must be finite and nonnegative")
+    execution_rate = ONE_WAY_COST_RATE * cost_multiplier
+    borrow_rate = ANNUAL_BORROW_RATE * cost_multiplier
+    if not EXIT_Z < entry_threshold < STOP_Z:
+        raise ValueError("Entry threshold must lie strictly between exit and stop")
 
     pairs, open_prices, close_prices, eligibility = (
         load_inputs(pairs_file)
     )
     month_pairs = pair_map_for_month(pairs)
     dates = close_prices.index
+    periods = dates.to_period('M')
+    empty_universe = pairs.iloc[:0]
+    ids_by_period = {period: set(frame['pair_id']) for period, frame in month_pairs.items()}
+    empty_ids = set()
     positions: dict[str, Position] = {}
     cash = INITIAL_EQUITY
     cumulative_borrow = 0.0
@@ -289,44 +332,68 @@ def run_backtest(
     position_rows: list[dict] = []
     exposure_rows: list[dict] = []
     pending_entries: list[dict] = []
-    signal_armed: dict[tuple[pd.Period, str], bool] = {}
+    signal_armed: dict[str, bool] = {}
+    state_period: dict[str, pd.Period] = {}
+    last_marks: dict[str, float] = {}
+    gate_rows: list[dict] = []
 
     first_evaluation = min(month_pairs)
     start_candidates = dates[dates.to_period("M") >= first_evaluation]
     if len(start_candidates) == 0:
         raise RuntimeError("No evaluation dates overlap the panels")
-    start_idx = dates.get_loc(start_candidates[0])
+    # Include the selection close so a first-month signal can fill next open.
+    start_idx = max(0, dates.get_loc(start_candidates[0]) - 1)
+    if evaluation_start is not None:
+        if evaluation_start not in dates:
+            raise ValueError("Explicit evaluation start must be a panel date")
+        start_idx = dates.get_loc(evaluation_start)
+    if first_signal_date is not None:
+        if first_signal_date not in dates or first_signal_date < dates[start_idx]:
+            raise ValueError("First signal date must be a panel session on or after evaluation start")
+    if entry_gate is not None:
+        gate_start = dates[start_idx] if first_signal_date is None else first_signal_date
+        if (not isinstance(entry_gate, pd.Series)
+                or not isinstance(entry_gate.index, pd.DatetimeIndex)
+                or not entry_gate.index.is_unique
+                or not pd.api.types.is_bool_dtype(entry_gate.dtype)
+                or entry_gate.isna().any()
+                or not dates[dates >= gate_start].isin(entry_gate.index).all()):
+            raise ValueError("Entry gate must have unique dates and nonmissing boolean decisions for all signal sessions")
+        # Normalize to a keyed dictionary once, avoiding pandas lookups per signal.
+        gate_decisions = entry_gate.to_dict()
 
-    print("=" * 70)
-    print(experiment_label)
-    print("=" * 70)
-    print(f"Dates       : {dates[start_idx].date()} to {dates[-1].date()}")
-    print(f"Pair rows   : {len(pairs):,}")
-    print(f"Entry/exit : {ENTRY_Z:.1f} / {EXIT_Z:.1f}")
-    print(f"Stop/limit : {STOP_Z:.1f} / {MAX_HOLDING_SESSIONS} sessions")
-    print()
+    if not quiet:
+        print("=" * 70)
+        print(experiment_label)
+        print("=" * 70)
+        print(f"Dates       : {dates[start_idx].date()} to {dates[-1].date()}")
+        print(f"Pair rows   : {len(pairs):,}")
+        print(f"Entry/exit : {entry_threshold:.1f} / {EXIT_Z:.1f}")
+        print(f"Stop/limit : {STOP_Z:.1f} / {MAX_HOLDING_SESSIONS} sessions")
+        print()
 
     for i in range(start_idx, len(dates)):
         date = dates[i]
         open_row = open_prices.loc[date]
         close_row = close_prices.loc[date]
-        period = date.to_period("M")
-        active_universe = month_pairs.get(period, pd.DataFrame())
-        active_ids = set(active_universe["pair_id"]) if not active_universe.empty else set()
+        period = periods[i]
+        active_ids = ids_by_period.get(period, empty_ids)
+        open_marks, stale_open = mark_held_prices(positions, open_row, last_marks)
 
         # Exit orders generated at the previous close execute first.
         for pair_id in sorted(list(positions)):
             pos = positions[pair_id]
+            if expire_on_qualification_loss and pair_id not in active_ids:
+                request_exit(pos, "qualification_expiry", dates[i - 1] if i > 0 else date)
+            if pos.tickers & stale_open:
+                request_exit(pos, "data_failure", date)
             reason = pos.pending_exit_reason
-            if reason is None and pair_id not in active_ids:
-                reason = "qualification_expiry"
-                pos.exit_signal_date = dates[i - 1] if i > 0 else date
             if reason is None:
                 continue
             pa, pb = open_row[pos.ticker_a], open_row[pos.ticker_b]
             if not (valid_price(pa) and valid_price(pb)):
                 continue
-            cash, trade, exit_orders = close_position(pos, date, open_row, cash, reason)
+            cash, trade, exit_orders = close_position(pos, date, open_row, cash, reason, execution_rate)
             cumulative_execution += trade["execution_cost"] - pos.entry_cost
             trades.append(trade)
             orders.extend(exit_orders)
@@ -335,6 +402,8 @@ def run_backtest(
         # Entries generated at the previous close execute after exits.
         used_tickers = set().union(*(p.tickers for p in positions.values())) if positions else set()
         for signal in sorted(pending_entries, key=lambda x: (-abs(x["z"]), x["fdr"], x["pair_id"])):
+            if any(p.tickers & stale_open for p in positions.values()):
+                break
             if len(positions) >= MAX_ACTIVE_PAIRS:
                 break
             if signal["pair_id"] in positions or signal["pair_id"] not in active_ids:
@@ -344,11 +413,14 @@ def run_backtest(
             pa, pb = open_row[signal["dep"]], open_row[signal["ind"]]
             if not (valid_price(pa) and valid_price(pb)):
                 continue
-            if not (eligibility.at[date, signal["dep"]] and eligibility.at[date, signal["ind"]]):
+            # Daily eligibility includes closing prices and full-day volume.
+            # At this morning's open, only the signal day's eligibility is known.
+            signal_date = signal["signal_date"]
+            if not (eligibility.at[signal_date, signal["dep"]] and eligibility.at[signal_date, signal["ind"]]):
                 continue
-            nav = portfolio_value(cash, positions, open_row)
+            nav = portfolio_value(cash, positions, open_marks)
             existing_gross = sum(
-                abs(p.shares_a * open_row[p.ticker_a]) + abs(p.shares_b * open_row[p.ticker_b])
+                abs(p.shares_a * open_marks[p.ticker_a]) + abs(p.shares_b * open_marks[p.ticker_b])
                 for p in positions.values()
             )
             target_gross = min(PAIR_GROSS_FRACTION * nav, MAX_PORTFOLIO_GROSS * nav - existing_gross)
@@ -360,7 +432,7 @@ def run_backtest(
             wb = -direction * beta / (1 + abs(beta))
             notional_a, notional_b = target_gross * wa, target_gross * wb
             shares_a, shares_b = notional_a / pa, notional_b / pb
-            entry_cost = target_gross * ONE_WAY_COST_RATE
+            entry_cost = target_gross * execution_rate
             cash -= shares_a * pa + shares_b * pb + entry_cost
             cumulative_execution += entry_cost
             pos = Position(
@@ -374,18 +446,21 @@ def run_backtest(
                 last_z=signal["z"],
             )
             positions[pos.pair_id] = pos
+            last_marks[pos.ticker_a] = float(pa)
+            last_marks[pos.ticker_b] = float(pb)
             used_tickers |= pos.tickers
             for ticker, shares, price in [(pos.ticker_a, shares_a, pa), (pos.ticker_b, shares_b, pb)]:
                 orders.append({"date": date, "pair_id": pos.pair_id, "ticker": ticker,
                                "side": "BUY" if shares > 0 else "SELL", "shares": abs(shares),
                                "price": float(price), "reason": "entry",
-                               "cost": abs(shares * price) * ONE_WAY_COST_RATE})
+                               "cost": abs(shares * price) * execution_rate})
         pending_entries = []
 
         # Accrue one trading day's borrow and evaluate exits at the close.
+        close_marks, stale_close = mark_held_prices(positions, close_row, last_marks)
         for pos in positions.values():
-            short_value = max(-pos.shares_a * close_row[pos.ticker_a], 0) + max(-pos.shares_b * close_row[pos.ticker_b], 0)
-            borrow = short_value * ANNUAL_BORROW_RATE / TRADING_DAYS
+            short_value = max(-pos.shares_a * close_marks[pos.ticker_a], 0) + max(-pos.shares_b * close_marks[pos.ticker_b], 0)
+            borrow = short_value * borrow_rate / TRADING_DAYS
             cash -= borrow
             pos.borrow_cost += borrow
             cumulative_borrow += borrow
@@ -397,32 +472,33 @@ def run_backtest(
                 pos.mfe_z = max(pos.mfe_z, float(convergence))
                 pos.mae_z = min(pos.mae_z, float(convergence))
                 if abs(current_z) <= EXIT_Z:
-                    pos.pending_exit_reason = "mean_reversion"
+                    request_exit(pos, "mean_reversion", date)
                 elif abs(current_z) >= STOP_Z:
-                    pos.pending_exit_reason = "stop_loss"
+                    request_exit(pos, "stop_loss", date)
                 elif pos.sessions_held >= MAX_HOLDING_SESSIONS:
-                    pos.pending_exit_reason = "maximum_holding_period"
+                    request_exit(pos, "maximum_holding_period", date)
             else:
-                pos.pending_exit_reason = "data_failure"
-            if pos.pending_exit_reason:
-                pos.exit_signal_date = date
+                request_exit(pos, "data_failure", date)
 
         # Generate tomorrow's entries using today's close.  On a month-end,
         # the newly selected universe is already known at that close and may
         # therefore execute at the first open of the next month.
         occupied = set().union(*(p.tickers for p in positions.values())) if positions else set()
-        if i < len(dates) - 1:
-            next_period = dates[i + 1].to_period("M")
-            signal_universe = month_pairs.get(next_period, pd.DataFrame())
+        if i < len(dates) - 1 and (first_signal_date is None or date >= first_signal_date):
+            next_period = periods[i + 1]
+            signal_universe = month_pairs.get(next_period, empty_universe)
         else:
             next_period = period
-            signal_universe = pd.DataFrame()
+            signal_universe = empty_universe
 
         if not signal_universe.empty:
             for _, pair in signal_universe.iterrows():
                 pair_id = str(pair["pair_id"])
                 dep, ind = str(pair["dependent_ticker"]), str(pair["independent_ticker"])
-                state_key = (next_period, pair_id)
+                previous_period = state_period.get(pair_id)
+                if previous_period not in (next_period, next_period - 1):
+                    signal_armed[pair_id] = True
+                state_period[pair_id] = next_period
                 current_z = z_score(pair, date, close_prices)
 
                 if not np.isfinite(current_z):
@@ -431,16 +507,28 @@ def run_backtest(
                 # A pair becomes eligible for another first-touch signal only
                 # after returning inside the entry boundary.  This prevents
                 # repeated entries while a spread remains structurally broken.
-                if abs(current_z) < ENTRY_Z:
-                    signal_armed[state_key] = True
+                if abs(current_z) < entry_threshold:
+                    signal_armed[pair_id] = True
+                    continue
+                was_armed = signal_armed[pair_id]
+                signal_armed[pair_id] = False
+                if not was_armed or abs(current_z) >= STOP_Z:
+                    continue
 
                 if pair_id in positions or {dep, ind} & occupied:
                     continue
                 if not (eligibility.at[date, dep] and eligibility.at[date, ind]):
                     continue
 
-                is_armed = signal_armed.setdefault(state_key, True)
-                if is_armed and ENTRY_Z <= abs(current_z) < STOP_Z:
+                if entry_threshold <= abs(current_z) < STOP_Z:
+                    if entry_gate is not None:
+                        allowed = bool(gate_decisions[date])
+                        gate_rows.append({"signal_date": date, "pair_id": pair_id,
+                                          "selection_date": pair["selection_date"],
+                                          "entry_z": current_z, "allowed": allowed})
+                        # The first touch has already been consumed above.
+                        if not allowed:
+                            continue
                     pending_entries.append({
                         "pair_id": pair_id, "dep": dep, "ind": ind, "sector": pair["sector"],
                         "selection_date": pair["selection_date"], "signal_date": date,
@@ -448,11 +536,10 @@ def run_backtest(
                         "alpha": float(pair["alpha"]), "beta": float(pair["hedge_ratio"]),
                         "mean": float(pair["spread_mean"]), "std": float(pair["spread_std"]),
                     })
-                    signal_armed[state_key] = False
 
-        nav = portfolio_value(cash, positions, close_row)
-        gross = sum(abs(p.shares_a * close_row[p.ticker_a]) + abs(p.shares_b * close_row[p.ticker_b]) for p in positions.values())
-        net = sum(p.shares_a * close_row[p.ticker_a] + p.shares_b * close_row[p.ticker_b] for p in positions.values())
+        nav = portfolio_value(cash, positions, close_marks)
+        gross = sum(abs(p.shares_a * close_marks[p.ticker_a]) + abs(p.shares_b * close_marks[p.ticker_b]) for p in positions.values())
+        net = sum(p.shares_a * close_marks[p.ticker_a] + p.shares_b * close_marks[p.ticker_b] for p in positions.values())
         gross_fraction = gross / nav if nav > 0 else np.nan
         net_fraction = net / nav if nav > 0 else np.nan
         if np.isfinite(gross_fraction) and gross_fraction > MAX_PORTFOLIO_GROSS + 0.10:
@@ -461,7 +548,8 @@ def run_backtest(
         equity_rows.append({"date": date, "net_equity": nav, "cash": cash,
                             "gross_exposure": gross_fraction, "net_exposure": net_fraction,
                             "active_pairs": len(positions), "cumulative_execution_cost": cumulative_execution,
-                            "cumulative_borrow_cost": cumulative_borrow})
+                            "cumulative_borrow_cost": cumulative_borrow,
+                            "stale_open_marks": len(stale_open), "stale_close_marks": len(stale_close)})
         exposure_rows.append({"date": date, "gross_market_value": gross, "net_market_value": net,
                               "gross_exposure": gross_fraction, "net_exposure": net_fraction,
                               "active_pairs": len(positions)})
@@ -469,16 +557,40 @@ def run_backtest(
             position_rows.append({"date": date, "pair_id": pos.pair_id, "ticker_a": pos.ticker_a,
                                   "ticker_b": pos.ticker_b, "shares_a": pos.shares_a,
                                   "shares_b": pos.shares_b, "z_score": pos.last_z,
-                                  "sessions_held": pos.sessions_held})
+                                  "sessions_held": pos.sessions_held,
+                                  "mark_a": close_marks[pos.ticker_a], "mark_b": close_marks[pos.ticker_b],
+                                  "stale_a": pos.ticker_a in stale_close, "stale_b": pos.ticker_b in stale_close,
+                                  "pending_exit_reason": pos.pending_exit_reason})
 
-        if (i - start_idx + 1) % 500 == 0:
+        if not quiet and (i - start_idx + 1) % 500 == 0:
             print(f"Processed {i - start_idx + 1:,}/{len(dates) - start_idx:,} sessions")
 
     # Mark remaining positions explicitly at the dataset boundary; do not invent an unavailable next open.
-    for pos in positions.values():
-        pos.pending_exit_reason = "open_at_dataset_end"
+    terminal_positions = [{"pair_id": p.pair_id, "ticker_a": p.ticker_a, "ticker_b": p.ticker_b,
+                           "shares_a": p.shares_a, "shares_b": p.shares_b,
+                           "mark_a": last_marks[p.ticker_a], "mark_b": last_marks[p.ticker_b],
+                           "pending_exit_reason": p.pending_exit_reason,
+                           "exit_signal_date": str(p.exit_signal_date)} for p in positions.values()]
 
+    # Compact placebo mode uses the identical simulation and metric arithmetic;
+    # it only omits filesystem ledgers and returns extra diagnostics.
+    if not write_ledgers:
+        e = pd.DataFrame(equity_rows)
+        t = pd.DataFrame(trades)
+        metrics = performance_metrics(e, t)
+        metrics["positions_open_at_dataset_end"] = len(positions)
+        metrics["mean_daily_net"] = float(e.net_equity.pct_change().dropna().mean())
+        metrics["all_execution_cost"] = float(cumulative_execution)
+        metrics["all_borrow_cost"] = float(cumulative_borrow)
+        metrics["gate_blocked_signals"] = sum(not row["allowed"] for row in gate_rows)
+        metrics["gate_candidate_signals"] = len(gate_rows)
+        metrics["entry_events"] = len(trades) + len(positions)
+        return metrics
     results_dir.mkdir(parents=True, exist_ok=True)
+    if entry_gate is not None:
+        pd.DataFrame(gate_rows, columns=["signal_date", "pair_id", "selection_date", "entry_z", "allowed"]).to_csv(
+            results_dir / "gate_signals.csv", index=False)
+    (results_dir / "terminal_positions.json").write_text(json.dumps(terminal_positions, indent=2))
     orders_df = pd.DataFrame(orders)
     trades_df = pd.DataFrame(trades)
     equity_df = pd.DataFrame(equity_rows)
@@ -552,7 +664,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--label",
-        default="FROZEN BASELINE PORTFOLIO BACKTEST",
+        default="UNCONDITIONAL CONTROL V2",
         help="Console label for this run.",
     )
 

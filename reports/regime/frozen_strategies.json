@@ -1,0 +1,67 @@
+{
+  "cash_start": "2006-12-29",
+  "first_test_signal": "2007-01-03",
+  "last_test_date": "2026-07-13",
+  "strategies": [
+    {
+      "strategy": "C0",
+      "selection_path": "research\\baseline_pairs.parquet",
+      "selection_sha256": "dc6447352e53da055afc0b71ea10ec7210aa7034dd87cf9727def122a4dcdb80",
+      "selection_rows": 275,
+      "expiry": true,
+      "prior_result_path": "results\\control_v2",
+      "prior_ledger_hashes": {
+        "orders.csv": "ebfc6309688e9a7ef1cdb6c4da42e903c0a4ecd1901500e3d7a22d149580bc6b",
+        "trades.csv": "e88d720bec25244e03339831245587dd4cbceadd80b941ad4a763f7bec0a3486",
+        "daily_positions.csv": "6667e671468a7c93c2c18b274f6d7a43f790d4c08636fb7daeb40f702e473d31",
+        "equity_curve.csv": "6a00ce2fce3e8ee58fe246233cf0f8d4fb54b18a776fff73cdb6c170abbe2f45",
+        "performance_metrics.json": "511bb290b4642f39e167d2e792d168ba7c9d54b42aa94812482cf68267a478b8"
+      }
+    },
+    {
+      "strategy": "C30X",
+      "selection_path": "results\\opportunity_generation\\cap_v1\\cap30\\pairs.parquet",
+      "selection_sha256": "a4f1bbfa73f7ce26f4d969df7ac63363d41985ba4734dacf1d62c72ad6125a2a",
+      "selection_rows": 326,
+      "expiry": false,
+      "prior_result_path": "results\\opportunity_generation\\combinations_v1\\cap30",
+      "prior_ledger_hashes": {
+        "orders.csv": "0ea6b48ced667a75d66dbea81a13c94789f3c35e1e11321dfc3e5e49fc2a24f3",
+        "trades.csv": "58a069b52ded1e3f8ab15a0b1b80336a9ea6ba742bd0e8c38db327f459cbcde6",
+        "daily_positions.csv": "3ad3dd97512513dc86260b5c7cea6a02f05a3e9dff475876542aa5bc13e4c143",
+        "equity_curve.csv": "c25e101732b7b4b4512a15a121479c9f23dbffeeb8ec22732cacd222045cc7ff",
+        "performance_metrics.json": "173bcfc26ea6100af6a0dee850cf1743bf0c5b8343301ee7707bbd9847849730"
+      }
+    },
+    {
+      "strategy": "ER1",
+      "selection_path": "results\\opportunity_generation\\ranking_v1\\economic\\pairs.parquet",
+      "selection_sha256": "2b07cda05388b00b7c118de03444ffaa8991f611e11f1d0af4573c5e9518ca8c",
+      "selection_rows": 918,
+      "expiry": true,
+      "prior_result_path": "results\\opportunity_generation\\ranking_v1\\economic",
+      "prior_ledger_hashes": {
+        "orders.csv": "301065efb99ca6a6b1befe8d5bbf6e4a928444c208dd61f0e5c06d16e7db3760",
+        "trades.csv": "2f279d2a0921ef5c25d8d4f41aee0c2b2dbe53ece2e6864816eb1f6040f20bd3",
+        "daily_positions.csv": "4936b0ecca3f3c722fe9745467ae14d9a20149c2165233921d79465c2d9931c8",
+        "equity_curve.csv": "6e73b0c26da276dcbb39da457fe7b8a71924fac6ed4fb93018ddd8ddf5ef0393",
+        "performance_metrics.json": "becf2f292ed195420b10a399eacea56f3a7ccd37cae3c60a837306149df6ca8e"
+      }
+    }
+  ],
+  "feature_sha256": "f62839020680e46abe40b10227c838960124c52f4c664b82505cebf3d577c0f3",
+  "inputs": {
+    "panels\\open.parquet": "ff0003207c882d7dd1022a829df1a804ab3d3091a3b513b921ee5ec84f13d8f5",
+    "panels\\close.parquet": "ef7c491d71069356f6a2fdba9ea43cf3bf7e45b7f70a041f7938c5ddbba7e680",
+    "panels\\eligibility.parquet": "226f8a5244de77343f5d84197077a1179c2521045d5941b90788de8c2a82c0ef",
+    "metadata\\sp500_constituents.csv": "e5d4b3716a4edc9c7f0954a93bd5bd5da5f85ba915051f7ed0b522825741214b"
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scipy": "1.16.3",
+    "pyarrow": "23.0.0",
+    "scikit-learn": "1.7.2",
+    "hmmlearn": "0.3.3"
+  }
+}
