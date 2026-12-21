@@ -15,6 +15,7 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 - `run_opportunity_cap.py`: candidate-cap ablation with monthly FDR recomputed per cap.
 - `run_opportunity_formation.py`, `analyze_formation_signals.py`: formation-window rebuild and first-touch signal audit.
 - `run_opportunity_direction.py`: maximum, fixed, and adjusted-min direction ablation.
+- `run_opportunity_expiry.py`: expiry exit ablation and matched entry diagnostic.
 - `download_market_benchmark.py`, `build_regime_features.py`: SPY and causal regime-feature construction.
 
 ## Historical and diagnostic tools (retained, not part of the primary pipeline)

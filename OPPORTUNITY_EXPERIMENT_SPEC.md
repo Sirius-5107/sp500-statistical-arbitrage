@@ -90,3 +90,16 @@ hypothesis-test normalization and its corresponding spread, not only a p-value;
 corrected-min vs maximum isolates p-value rule while preserving spread choice.
 No unadjusted minimum p-value arm; no parameter selection from returns.
 Require exact baseline reproduction and report all three arms.
+
+## Step 6: qualification-expiry ablation (X1)
+
+User selected on vs off expiry only. Original arm closes an open trade at
+next open if qualification is lost at a monthly refresh; alternative ignores
+that expiry for already-open trades, retaining locked entry-time hedge ratio,
+spread estimates and original mean reversion, stop, 20-session holding limit,
+data-failure rules and transaction/borrow costs. New entries must still qualify
+in their execution month's universe. Fix 275 original pair-months, full common
+control calendar. Require exact expiry-on reproduction, test synthetic month
+rollovers and stop behavior, report full portfolio metrics and match original
+expiry exits to alternative trades by pair and signal/entry dates for diagnosis.
+Matching is descriptive and not a causal estimate because paths can diverge.

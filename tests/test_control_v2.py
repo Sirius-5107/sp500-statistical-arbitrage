@@ -80,3 +80,23 @@ def test_lower_entry_threshold_and_reset(tmp_path, monkeypatch):
                           ["2026-01-30"], entry_threshold=1.5)
     assert m["trade_count"] == 1
     assert t.loc[0, "signal_date"] == str(dates[3].date())
+
+
+def test_expiry_disabled_retains_open_position_but_never_enters_unqualified(tmp_path, monkeypatch):
+    dates = ["2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06"]
+    z = [2.5, 2.5, 2.5, 1.7, 0., 0., 2.5, 0.]
+    _, _, on, _ = run_path(tmp_path / "on", monkeypatch, dates, z, ["2026-01-30"])
+    m, _, off, _ = run_path(tmp_path / "off", monkeypatch, dates, z, ["2026-01-30"], expire_on_qualification_loss=False)
+    assert on.loc[0,"exit_reason"] == "qualification_expiry"
+    assert on.loc[0,"exit_date"] == "2026-03-02"
+    assert off.loc[0,"exit_reason"] == "mean_reversion"
+    assert off.loc[0,"exit_date"] == "2026-03-04"
+    assert m["trade_count"] == 1
+
+
+def test_expiry_disabled_still_stops(tmp_path, monkeypatch):
+    dates = ["2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04"]
+    m, _, t, _ = run_path(tmp_path, monkeypatch, dates, [2.5,2.5,2.5,4.5,4.5,0.], ["2026-01-30"], expire_on_qualification_loss=False)
+    assert m["trade_count"] == 1
+    assert t.loc[0,"exit_reason"] == "stop_loss"
+    assert t.loc[0,"exit_date"] == "2026-03-03"

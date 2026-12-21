@@ -297,6 +297,7 @@ def run_backtest(
     *,
     evaluation_start: pd.Timestamp | None = None,
     entry_threshold: float = ENTRY_Z,
+    expire_on_qualification_loss: bool = True,
 ) -> dict[str, float | int | str | None]:
     """Run one pair universe through the frozen portfolio engine."""
     if not EXIT_Z < entry_threshold < STOP_Z:
@@ -353,7 +354,7 @@ def run_backtest(
         # Exit orders generated at the previous close execute first.
         for pair_id in sorted(list(positions)):
             pos = positions[pair_id]
-            if pair_id not in active_ids:
+            if expire_on_qualification_loss and pair_id not in active_ids:
                 request_exit(pos, "qualification_expiry", dates[i - 1] if i > 0 else date)
             if pos.tickers & stale_open:
                 request_exit(pos, "data_failure", date)
