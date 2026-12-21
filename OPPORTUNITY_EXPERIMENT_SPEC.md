@@ -163,3 +163,44 @@ incremental predictive value for economically tradable convergence, rather
 than declaring cointegration irrelevant or simply removing FDR. Final design
 and candidate comparability must be agreed before any additional backtest.
 This is a separate hypothesis, not a replacement control or a deployed rule.
+
+## Step 8: correlation selection (K1)
+
+User approved two top-three monthly arms on the frozen cap-20 test family.
+Bridge: rank the R1 eligible pool by descending formation return correlation,
+then pair ID; retain its lower-p-value spread direction, non-FDR filters
+and original FDR tiebreak in the execution engine. Pure: rank the same
+59,672 candidate rows by return correlation (then pair ID) without reading
+p-values or test-derived fits. Refit alphabetical ticker_1-on-ticker_2 OLS
+on the same formation log prices, retain the original operational hedge
+ratio [0.1,10], spread SD >=0.001 and minimum valid observations, but no
+cointegration or half-life filter. Take the top three valid fits each month.
+Use correlation-derived entry tiebreak (1-correlation in the engine's
+legacy priority field, not a p-value). Other execution rules unchanged.
+The bridge isolates ranking relative to R1; pure jointly removes statistical
+dependencies and changes direction/priority, so its contrast is not an
+isolated test of the FDR gate. Exact control reference from R1 and compare
+same calendar, capacity and costs. Record FDR overlap only after pure
+selection, never for its decision.
+
+## Step 9: forward spread persistence (P1)
+
+User approved 5, 10, 20, 60 and 126 future trading-session horizons.
+Freeze formation hedge, intercept, mean and SD. Observe close-based z path
+from formation close through each horizon without refits, trades or exits.
+Compare all original 275 pair-months to deterministic 1:1 nearest
+formation-return-correlation, same-month and same-sector non-FDR candidates
+from R1 eligible pool, without replacement. Match in pair-ID order, break
+ties by pair ID, and report unmatched and matching balance. This is descriptive,
+not causal; the fitted direction is still chosen by lower p for both groups.
+Measure terminal absolute z, change from formation, fraction outside 2 and 4,
+any visit to mean band (|z| <=0.5) and forward spread SD relative to formation.
+For initially 2 <= |z| < 4, compare first passage into the directional
+exit band or beyond same-side stop (crossing to the opposite side counts
+as convergence). Do not infer elapsed time to deterioration from holding
+period alone. Use paired complete 126-session paths for common-cohort curves;
+report exclusions and available-pair counts. Also report fixed-lag (1)
+ADF rejection at 5% on forward-only 126- and 252-session frozen residuals
+as a secondary descriptive diagnostic, not a new Engle-Granger fit or proof
+of cointegration decay. No trading returns from this diagnostic, no threshold
+optimization; overlapping observations and current constituent bias remain.

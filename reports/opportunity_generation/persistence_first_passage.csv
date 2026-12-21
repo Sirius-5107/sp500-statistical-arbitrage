@@ -1,0 +1,11 @@
+group,horizon,converged,neither,stop,n
+qualified,5,0,4,3,7
+qualified,10,0,4,3,7
+qualified,20,2,1,4,7
+qualified,60,2,1,4,7
+qualified,126,3,0,4,7
+rejected,5,0,25,1,26
+rejected,10,2,21,3,26
+rejected,20,5,15,6,26
+rejected,60,11,4,11,26
+rejected,126,12,2,12,26

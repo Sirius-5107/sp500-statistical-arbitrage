@@ -20,10 +20,14 @@ A walk-forward investigation of same-sector pairs trading and whether market-reg
 | Statistical ranking | 433 | -26.64% | -0.547 | -28.05% |
 | Economic ranking | 210 | +21.07% | +0.185 | -17.05% |
 | Equal-blend ranking | 300 | -23.11% | -0.239 | -32.20% |
+| Correlation bridge | 290 | -6.76% | -0.153 | -10.35% |
+| Pure correlation | 301 | -5.86% | -0.137 | -9.43% |
 
 All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs. The broader raw-p arm increases turnover without materially increasing gross P&L. These are exploratory historical comparisons, not evidence of out-of-sample profitability. The older 503-stock baseline and matched-placebo results remain separate (different input snapshot and engine).
 
 Ranking results are exploratory: the economic-only arm has one terminal open position and five best completed trades contributed more than its entire cumulative gain; no control replacement. See [R1](reports/opportunity_generation/PHASE25_RANKING_RESULTS.md).
+
+Direct [persistence analysis](reports/opportunity_generation/PHASE25_PERSISTENCE_RESULTS.md) found higher short-run mean-band visits but greater long-run normalized deviations among qualified versus correlation-matched rejected pairs. Different formation spread scales and selection effects prevent causal interpretation.
 
 Formation-window sensitivity uses a later common start (January 2002) and is documented separately in [F1](reports/opportunity_generation/PHASE25_FORMATION_RESULTS.md): 126/252/504 sessions generated 104/142/141 trades and +0.51%/-1.10%/-6.07% net return. These results are not directly comparable with the full-calendar table above.
 
@@ -31,7 +35,7 @@ Formation-window sensitivity uses a later common start (January 2002) and is doc
 
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; no regime models fitted yet.
-3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window, regression direction and expiry complete; continuous ranking complete; correlation-only selection and persistence study next; statistical qualification versus economic tradability (H-E), then limited combinations afterward.
+3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window, regression direction and expiry complete; continuous ranking complete; correlation-only selection and persistence study complete; statistical qualification versus economic tradability (H-E) next, then limited combinations.
 4. **Regime models and economic evaluation — pending.** Volatility, KMeans and Gaussian HMM, causal filtering, control comparisons and dependence-aware inference.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).

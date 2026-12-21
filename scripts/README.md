@@ -17,6 +17,8 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 - `run_opportunity_direction.py`: maximum, fixed, and adjusted-min direction ablation.
 - `run_opportunity_expiry.py`: expiry exit ablation and matched entry diagnostic.
 - `run_opportunity_ranking.py`, `analyze_ranking_outcomes.py`: three fixed-capacity ranking arms and terminal-mark/concentration audit.
+- `run_opportunity_correlation.py`: correlation bridge and pure correlation selection, same execution (requires R1 control reference).
+- `analyze_spread_persistence.py`: matched frozen-spread forward analysis.
 - `download_market_benchmark.py`, `build_regime_features.py`: SPY and causal regime-feature construction.
 
 ## Historical and diagnostic tools (retained, not part of the primary pipeline)
