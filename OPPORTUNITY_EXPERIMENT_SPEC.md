@@ -131,3 +131,35 @@ lower-p-value spread direction, 2 sigma entry, original expiry/exit/stop,
 portfolio constraints and costs; preserve existing signal-priority rule
 (adjusted p as existing tiebreak), compare identical full control calendar.
 Exact control reproduction required; record rank distributions and overlap.
+
+## Future direction H-E: statistical qualification vs economic tradability
+
+User's research question: **Have we been rejecting potentially profitable
+trading opportunities because we have been demanding the wrong statistical
+properties?**
+
+R1 motivates this hypothesis but does not establish it: its economic ranking
+earned +21.07% cumulative net, only one of 918 selected pair-months passed FDR,
+and its five largest completed trade profits exceeded the portfolio's total
+gain. It also retained other statistical filters and the original regression
+direction. Distinguish evidence of stationarity from expected executable,
+cost-adjusted convergence on the actual holding horizon.
+
+After the correlation-only comparison and the direct forward persistence
+study, design H-E before running it. Compare FDR-passing and FDR-rejected
+candidates at comparable economic scores, holding horizon and portfolio
+capacity; examine how statistical evidence and economic features individually
+relate to forward signal incidence, convergence, stop/expiry rates, gross and
+net P&L. Include rejected candidates rather than conditioning only on executed
+trades. Examine whether any apparent advantage survives cost sensitivity,
+subperiods, tail/concentration diagnostics and dependence-aware uncertainty.
+Fit or calibrate any learned ranking on past data only, with a frozen
+evaluation protocol and genuinely untouched data where available; the already
+explored historical sample is not independent validation. No thresholds or
+weights selected by maximizing full-sample return.
+
+Decision criterion: identify whether the original statistical requirement adds
+incremental predictive value for economically tradable convergence, rather
+than declaring cointegration irrelevant or simply removing FDR. Final design
+and candidate comparability must be agreed before any additional backtest.
+This is a separate hypothesis, not a replacement control or a deployed rule.
