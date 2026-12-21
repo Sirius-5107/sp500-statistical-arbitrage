@@ -1,0 +1,46 @@
+# Phase 2.5 — opportunity generation (exploratory)
+
+Research branch: `research/opportunity-generation`. Frozen local control:
+`frozen-control-v2`. GitHub branch starts at original upstream commit
+401ef163bc17f117e2f03dd6448a480a3b96a69a, not at the locally reconstructed
+control. Publication preserves upstream history; the local frozen snapshot is a separate Git history.
+
+Question: can the pipeline increase opportunities without sacrificing economic
+quality? User selected net returns after costs, risk and trades jointly.
+This is post-baseline exploratory research, not an untouched historical test.
+
+## Step 1: qualification ablation
+
+Hold the 20 candidates per sector cap, conservative bidirectional p-value,
+252-session formation, half-life, hedge ratio, spread variation and all
+portfolio/timing/cost rules fixed. Compare three arms only:
+
+1. Monthly BH FDR <= 0.10 (control).
+2. Monthly BH FDR <= 0.20.
+3. Raw conservative p <= 0.05, no FDR requirement (diagnostic; not a
+   multiple-testing-controlled discovery claim).
+
+All begin in cash on the control's first evaluation close (2001-02-28),
+end July 13, 2026, and use identical frozen prices/eligibility. Maintain
+entry priority by adjusted p-value (monotone in raw p within each month).
+Report trade and pair-month counts, active months, net return, Sharpe,
+drawdown, exposure, costs, win rate and subperiod outcomes. Record hashes
+and confirm control output reproduces the existing ledger exactly.
+
+## Step 2: entry-threshold ablation
+
+Approved after Q1; use only the original 275 FDR-qualified pair-months.
+Prespecify 1.5, 2.0 and 2.5 standard deviations; first-touch rearm uses the
+same threshold as entry. Keep exit at 0.5, stop at 4.0, time/expiry rules,
+portfolio constraints and costs unchanged. Common dates as above and exact
+control reproduction required. Report all arms, not the best cell only.
+Retain raw-p qualification as a diagnostic, not a candidate for optimization.
+
+## Subsequent steps (not evaluated yet)
+
+Individually test entry threshold 1.5/2.0/2.5, candidate cap, formation
+window, regression direction, monthly expiry, and alternative ranking /
+correlation-only selection. Define each before inspecting arm returns.
+Factor-residual selection is a separate model family. Compare selected
+two-way combinations in a predefined limited design; publish all results.
+

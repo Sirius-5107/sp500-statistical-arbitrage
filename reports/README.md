@@ -1,0 +1,17 @@
+# Research reports
+
+## Current research (502 securities)
+
+| Stage | Report | Status |
+|---|---|---|
+| Data reconstruction | [Baseline reconstruction](BASELINE_RECONSTRUCTION.md) | Complete |
+| Execution corrections | [Entry-rule audit](ENTRY_RULE_AUDIT.md), [Control V2 results](CONTROL_V2_RESULTS.md) | Complete |
+| Regime design | [Phase 2 handoff](PHASE2_HANDOFF.md), [specification](../REGIME_EXPERIMENT_SPEC.md) | Inputs built; model fitting postponed |
+| Opportunity generation | [Q1 qualification](opportunity_generation/PHASE25_QUALIFICATION_RESULTS.md), [E1 entry](opportunity_generation/PHASE25_ENTRY_RESULTS.md) | Complete |
+| Next experiments | [Phase 2.5 handoff](opportunity_generation/PHASE25_HANDOFF.md), [protocol](../OPPORTUNITY_EXPERIMENT_SPEC.md) | Candidate cap next |
+
+Compact evidence: [qualification audit](opportunity_generation/qualification_audit.json), [Q1 comparison](opportunity_generation/qualification_comparison.csv), [E1 comparison](opportunity_generation/entry_comparison.csv).
+
+## Historical upstream research (different sample)
+
+[Original 503-stock baseline](BASELINE_RESULTS.md) and [matched placebo](MATCHED_PLACEBO_RESULTS.md). Existing `tables/` and upstream figures are historical outputs, not Control V2 evidence. Do not mix the 165-trade upstream result with the reconstructed 144-trade control.

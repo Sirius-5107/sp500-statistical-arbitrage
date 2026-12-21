@@ -1,7 +1,7 @@
-"""Run the frozen v1.0 walk-forward portfolio backtest.
+"""Run the unconditional v2 walk-forward portfolio backtest.
 
-Signals are calculated at the close and executed at the next open.  Read
-BACKTEST_SPEC.md before changing any rule in this file.
+Signals are calculated at the close and executed at the next open. Read
+BACKTEST_SPEC.md and CONTROL_SPEC_V2.md before changing any rule in this file.
 """
 
 from __future__ import annotations
@@ -159,9 +159,32 @@ def portfolio_value(cash: float, positions: dict[str, Position], prices: pd.Seri
     for pos in positions.values():
         pa = prices.get(pos.ticker_a, np.nan)
         pb = prices.get(pos.ticker_b, np.nan)
-        if valid_price(pa) and valid_price(pb):
-            value += pos.shares_a * pa + pos.shares_b * pb
+        if not (valid_price(pa) and valid_price(pb)):
+            raise ValueError(f"Missing valuation mark for {pos.pair_id}")
+        value += pos.shares_a * pa + pos.shares_b * pb
     return float(value)
+
+
+def mark_held_prices(positions, prices, last_marks):
+    """Use observed prices or the last known mark, never for fills."""
+    marked = prices.copy()
+    stale = set()
+    for pos in positions.values():
+        for ticker in pos.tickers:
+            price = prices.get(ticker, np.nan)
+            if valid_price(price):
+                last_marks[ticker] = float(price)
+            else:
+                stale.add(ticker)
+                marked[ticker] = last_marks[ticker]
+    return marked, stale
+
+
+def request_exit(pos, reason, date):
+    """Keep the first exit decision even when a fill must wait."""
+    if pos.pending_exit_reason is None:
+        pos.pending_exit_reason = reason
+        pos.exit_signal_date = date
 
 
 def close_position(
@@ -269,10 +292,15 @@ def run_backtest(
     pairs_file: Path = BASELINE_PAIRS_FILE,
     results_dir: Path = RESULTS_DIR,
     experiment_label: str = (
-        "FROZEN BASELINE PORTFOLIO BACKTEST"
+        "UNCONDITIONAL CONTROL V2"
     ),
+    *,
+    evaluation_start: pd.Timestamp | None = None,
+    entry_threshold: float = ENTRY_Z,
 ) -> dict[str, float | int | str | None]:
     """Run one pair universe through the frozen portfolio engine."""
+    if not EXIT_Z < entry_threshold < STOP_Z:
+        raise ValueError("Entry threshold must lie strictly between exit and stop")
 
     pairs, open_prices, close_prices, eligibility = (
         load_inputs(pairs_file)
@@ -289,20 +317,27 @@ def run_backtest(
     position_rows: list[dict] = []
     exposure_rows: list[dict] = []
     pending_entries: list[dict] = []
-    signal_armed: dict[tuple[pd.Period, str], bool] = {}
+    signal_armed: dict[str, bool] = {}
+    state_period: dict[str, pd.Period] = {}
+    last_marks: dict[str, float] = {}
 
     first_evaluation = min(month_pairs)
     start_candidates = dates[dates.to_period("M") >= first_evaluation]
     if len(start_candidates) == 0:
         raise RuntimeError("No evaluation dates overlap the panels")
-    start_idx = dates.get_loc(start_candidates[0])
+    # Include the selection close so a first-month signal can fill next open.
+    start_idx = max(0, dates.get_loc(start_candidates[0]) - 1)
+    if evaluation_start is not None:
+        if evaluation_start not in dates:
+            raise ValueError("Explicit evaluation start must be a panel date")
+        start_idx = dates.get_loc(evaluation_start)
 
     print("=" * 70)
     print(experiment_label)
     print("=" * 70)
     print(f"Dates       : {dates[start_idx].date()} to {dates[-1].date()}")
     print(f"Pair rows   : {len(pairs):,}")
-    print(f"Entry/exit : {ENTRY_Z:.1f} / {EXIT_Z:.1f}")
+    print(f"Entry/exit : {entry_threshold:.1f} / {EXIT_Z:.1f}")
     print(f"Stop/limit : {STOP_Z:.1f} / {MAX_HOLDING_SESSIONS} sessions")
     print()
 
@@ -313,14 +348,16 @@ def run_backtest(
         period = date.to_period("M")
         active_universe = month_pairs.get(period, pd.DataFrame())
         active_ids = set(active_universe["pair_id"]) if not active_universe.empty else set()
+        open_marks, stale_open = mark_held_prices(positions, open_row, last_marks)
 
         # Exit orders generated at the previous close execute first.
         for pair_id in sorted(list(positions)):
             pos = positions[pair_id]
+            if pair_id not in active_ids:
+                request_exit(pos, "qualification_expiry", dates[i - 1] if i > 0 else date)
+            if pos.tickers & stale_open:
+                request_exit(pos, "data_failure", date)
             reason = pos.pending_exit_reason
-            if reason is None and pair_id not in active_ids:
-                reason = "qualification_expiry"
-                pos.exit_signal_date = dates[i - 1] if i > 0 else date
             if reason is None:
                 continue
             pa, pb = open_row[pos.ticker_a], open_row[pos.ticker_b]
@@ -335,6 +372,8 @@ def run_backtest(
         # Entries generated at the previous close execute after exits.
         used_tickers = set().union(*(p.tickers for p in positions.values())) if positions else set()
         for signal in sorted(pending_entries, key=lambda x: (-abs(x["z"]), x["fdr"], x["pair_id"])):
+            if any(p.tickers & stale_open for p in positions.values()):
+                break
             if len(positions) >= MAX_ACTIVE_PAIRS:
                 break
             if signal["pair_id"] in positions or signal["pair_id"] not in active_ids:
@@ -344,11 +383,14 @@ def run_backtest(
             pa, pb = open_row[signal["dep"]], open_row[signal["ind"]]
             if not (valid_price(pa) and valid_price(pb)):
                 continue
-            if not (eligibility.at[date, signal["dep"]] and eligibility.at[date, signal["ind"]]):
+            # Daily eligibility includes closing prices and full-day volume.
+            # At this morning's open, only the signal day's eligibility is known.
+            signal_date = signal["signal_date"]
+            if not (eligibility.at[signal_date, signal["dep"]] and eligibility.at[signal_date, signal["ind"]]):
                 continue
-            nav = portfolio_value(cash, positions, open_row)
+            nav = portfolio_value(cash, positions, open_marks)
             existing_gross = sum(
-                abs(p.shares_a * open_row[p.ticker_a]) + abs(p.shares_b * open_row[p.ticker_b])
+                abs(p.shares_a * open_marks[p.ticker_a]) + abs(p.shares_b * open_marks[p.ticker_b])
                 for p in positions.values()
             )
             target_gross = min(PAIR_GROSS_FRACTION * nav, MAX_PORTFOLIO_GROSS * nav - existing_gross)
@@ -374,6 +416,8 @@ def run_backtest(
                 last_z=signal["z"],
             )
             positions[pos.pair_id] = pos
+            last_marks[pos.ticker_a] = float(pa)
+            last_marks[pos.ticker_b] = float(pb)
             used_tickers |= pos.tickers
             for ticker, shares, price in [(pos.ticker_a, shares_a, pa), (pos.ticker_b, shares_b, pb)]:
                 orders.append({"date": date, "pair_id": pos.pair_id, "ticker": ticker,
@@ -383,8 +427,9 @@ def run_backtest(
         pending_entries = []
 
         # Accrue one trading day's borrow and evaluate exits at the close.
+        close_marks, stale_close = mark_held_prices(positions, close_row, last_marks)
         for pos in positions.values():
-            short_value = max(-pos.shares_a * close_row[pos.ticker_a], 0) + max(-pos.shares_b * close_row[pos.ticker_b], 0)
+            short_value = max(-pos.shares_a * close_marks[pos.ticker_a], 0) + max(-pos.shares_b * close_marks[pos.ticker_b], 0)
             borrow = short_value * ANNUAL_BORROW_RATE / TRADING_DAYS
             cash -= borrow
             pos.borrow_cost += borrow
@@ -397,15 +442,13 @@ def run_backtest(
                 pos.mfe_z = max(pos.mfe_z, float(convergence))
                 pos.mae_z = min(pos.mae_z, float(convergence))
                 if abs(current_z) <= EXIT_Z:
-                    pos.pending_exit_reason = "mean_reversion"
+                    request_exit(pos, "mean_reversion", date)
                 elif abs(current_z) >= STOP_Z:
-                    pos.pending_exit_reason = "stop_loss"
+                    request_exit(pos, "stop_loss", date)
                 elif pos.sessions_held >= MAX_HOLDING_SESSIONS:
-                    pos.pending_exit_reason = "maximum_holding_period"
+                    request_exit(pos, "maximum_holding_period", date)
             else:
-                pos.pending_exit_reason = "data_failure"
-            if pos.pending_exit_reason:
-                pos.exit_signal_date = date
+                request_exit(pos, "data_failure", date)
 
         # Generate tomorrow's entries using today's close.  On a month-end,
         # the newly selected universe is already known at that close and may
@@ -422,7 +465,10 @@ def run_backtest(
             for _, pair in signal_universe.iterrows():
                 pair_id = str(pair["pair_id"])
                 dep, ind = str(pair["dependent_ticker"]), str(pair["independent_ticker"])
-                state_key = (next_period, pair_id)
+                previous_period = state_period.get(pair_id)
+                if previous_period not in (next_period, next_period - 1):
+                    signal_armed[pair_id] = True
+                state_period[pair_id] = next_period
                 current_z = z_score(pair, date, close_prices)
 
                 if not np.isfinite(current_z):
@@ -431,16 +477,20 @@ def run_backtest(
                 # A pair becomes eligible for another first-touch signal only
                 # after returning inside the entry boundary.  This prevents
                 # repeated entries while a spread remains structurally broken.
-                if abs(current_z) < ENTRY_Z:
-                    signal_armed[state_key] = True
+                if abs(current_z) < entry_threshold:
+                    signal_armed[pair_id] = True
+                    continue
+                was_armed = signal_armed[pair_id]
+                signal_armed[pair_id] = False
+                if not was_armed or abs(current_z) >= STOP_Z:
+                    continue
 
                 if pair_id in positions or {dep, ind} & occupied:
                     continue
                 if not (eligibility.at[date, dep] and eligibility.at[date, ind]):
                     continue
 
-                is_armed = signal_armed.setdefault(state_key, True)
-                if is_armed and ENTRY_Z <= abs(current_z) < STOP_Z:
+                if entry_threshold <= abs(current_z) < STOP_Z:
                     pending_entries.append({
                         "pair_id": pair_id, "dep": dep, "ind": ind, "sector": pair["sector"],
                         "selection_date": pair["selection_date"], "signal_date": date,
@@ -448,11 +498,10 @@ def run_backtest(
                         "alpha": float(pair["alpha"]), "beta": float(pair["hedge_ratio"]),
                         "mean": float(pair["spread_mean"]), "std": float(pair["spread_std"]),
                     })
-                    signal_armed[state_key] = False
 
-        nav = portfolio_value(cash, positions, close_row)
-        gross = sum(abs(p.shares_a * close_row[p.ticker_a]) + abs(p.shares_b * close_row[p.ticker_b]) for p in positions.values())
-        net = sum(p.shares_a * close_row[p.ticker_a] + p.shares_b * close_row[p.ticker_b] for p in positions.values())
+        nav = portfolio_value(cash, positions, close_marks)
+        gross = sum(abs(p.shares_a * close_marks[p.ticker_a]) + abs(p.shares_b * close_marks[p.ticker_b]) for p in positions.values())
+        net = sum(p.shares_a * close_marks[p.ticker_a] + p.shares_b * close_marks[p.ticker_b] for p in positions.values())
         gross_fraction = gross / nav if nav > 0 else np.nan
         net_fraction = net / nav if nav > 0 else np.nan
         if np.isfinite(gross_fraction) and gross_fraction > MAX_PORTFOLIO_GROSS + 0.10:
@@ -461,7 +510,8 @@ def run_backtest(
         equity_rows.append({"date": date, "net_equity": nav, "cash": cash,
                             "gross_exposure": gross_fraction, "net_exposure": net_fraction,
                             "active_pairs": len(positions), "cumulative_execution_cost": cumulative_execution,
-                            "cumulative_borrow_cost": cumulative_borrow})
+                            "cumulative_borrow_cost": cumulative_borrow,
+                            "stale_open_marks": len(stale_open), "stale_close_marks": len(stale_close)})
         exposure_rows.append({"date": date, "gross_market_value": gross, "net_market_value": net,
                               "gross_exposure": gross_fraction, "net_exposure": net_fraction,
                               "active_pairs": len(positions)})
@@ -469,16 +519,23 @@ def run_backtest(
             position_rows.append({"date": date, "pair_id": pos.pair_id, "ticker_a": pos.ticker_a,
                                   "ticker_b": pos.ticker_b, "shares_a": pos.shares_a,
                                   "shares_b": pos.shares_b, "z_score": pos.last_z,
-                                  "sessions_held": pos.sessions_held})
+                                  "sessions_held": pos.sessions_held,
+                                  "mark_a": close_marks[pos.ticker_a], "mark_b": close_marks[pos.ticker_b],
+                                  "stale_a": pos.ticker_a in stale_close, "stale_b": pos.ticker_b in stale_close,
+                                  "pending_exit_reason": pos.pending_exit_reason})
 
         if (i - start_idx + 1) % 500 == 0:
             print(f"Processed {i - start_idx + 1:,}/{len(dates) - start_idx:,} sessions")
 
     # Mark remaining positions explicitly at the dataset boundary; do not invent an unavailable next open.
-    for pos in positions.values():
-        pos.pending_exit_reason = "open_at_dataset_end"
+    terminal_positions = [{"pair_id": p.pair_id, "ticker_a": p.ticker_a, "ticker_b": p.ticker_b,
+                           "shares_a": p.shares_a, "shares_b": p.shares_b,
+                           "mark_a": last_marks[p.ticker_a], "mark_b": last_marks[p.ticker_b],
+                           "pending_exit_reason": p.pending_exit_reason,
+                           "exit_signal_date": str(p.exit_signal_date)} for p in positions.values()]
 
     results_dir.mkdir(parents=True, exist_ok=True)
+    (results_dir / "terminal_positions.json").write_text(json.dumps(terminal_positions, indent=2))
     orders_df = pd.DataFrame(orders)
     trades_df = pd.DataFrame(trades)
     equity_df = pd.DataFrame(equity_rows)
@@ -552,7 +609,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--label",
-        default="FROZEN BASELINE PORTFOLIO BACKTEST",
+        default="UNCONDITIONAL CONTROL V2",
         help="Console label for this run.",
     )
 

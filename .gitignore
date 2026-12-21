@@ -85,11 +85,6 @@ data/metadata/*
 !data/metadata/data_overrides.csv
 
 # Small summary tables useful for reproducing project findings
-!data/metadata/quality_summary.csv
-!data/metadata/cointegration_cap_sensitivity.csv
-!data/metadata/baseline_pair_summary.csv
-!data/metadata/spread_event_summary.csv
-!data/metadata/spread_event_by_sector.csv
 
 
 # ============================================================
@@ -115,3 +110,8 @@ reports/cache/
 
 # Generated portfolio backtest outputs
 data/results/
+# Downloaded benchmark snapshot
+data/benchmark/
+# Retain reconstruction provenance and exact membership metadata
+!data/metadata/reconstruction_inputs.json
+!data/metadata/sp500_constituents.csv
