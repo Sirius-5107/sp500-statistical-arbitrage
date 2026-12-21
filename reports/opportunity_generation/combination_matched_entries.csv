@@ -1,0 +1,4 @@
+arm,matched_completed_entries,on_only,off_only,base_expiry_exits,matched_expiry_exits,matched_expiry_mean_net_delta,matched_expiry_converged,matched_expiry_stop,matched_expiry_max_hold
+cap30,154,3,2,53,51,0.004078491004933568,8,8,35
+formation126,101,3,3,31,30,-0.002671209804462069,8,11,11
+economic,198,12,3,108,103,-0.0009879264625977998,13,8,82

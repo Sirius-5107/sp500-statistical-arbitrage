@@ -204,3 +204,53 @@ ADF rejection at 5% on forward-only 126- and 252-session frozen residuals
 as a secondary descriptive diagnostic, not a new Engle-Granger fit or proof
 of cointegration decay. No trading returns from this diagnostic, no threshold
 optimization; overlapping observations and current constituent bias remain.
+
+## Step 10: H-E matched economic tradability
+
+User approved matched portfolios plus independent first-touch event outcomes.
+Start from R1's 55,373 eligible snapshots. Match FDR-qualified to rejected
+(non-FDR-passing) snapshots within formation month and sector, without
+replacement, in qualified pair-ID order. Choose closest absolute log ratio
+of positive economic proxies, caliper |log(proxy_rejected/proxy_qualified)|
+<= log(1.25); tie by pair ID. No widening after results. Report balance
+and unmatched. The portfolios use exactly the matched counts per month
+with existing next-open execution, FDR tiebreak, sizing, costs and expiry.
+Neither portfolio is a causal estimate; other properties can differ.
+Reverify previously exact control reference.
+
+Independent first-touch diagnostic: for every R1-eligible snapshot, start
+armed at formation close; seek first executable 2<=|z|<4 touch for entry
+next open in following calendar month, signal-date daily eligibility,
+same rearm rule and no later entries after one fill. Hold at fixed unit
+gross with frozen formation parameters; original close-based |z|<=0.5,
+|z|>=4 or 20-session exit, next-open fill; no qualification expiry because
+each snapshot is evaluated independently. Charge actual leg entry/exit
+notionals and daily short borrow. No concurrency/compounding/no shared-leg
+constraints; this is opportunity-level attribution, not portfolio return.
+Require data through last potential entry plus 20 sessions for this
+diagnostic; incomplete or nonpositive price paths flagged unavailable
+rather than zero; valid no-entry rows get zero. Compare paired complete
+matches, both per candidate and conditional on entry; report gross/net,
+signal incidence, stops, mean reversion, holding limit, 2x-cost counterfactual
+on fixed fills. Report within-month percentile quartiles by each formation
+feature (adjusted p, proxy, half-life, spread SD, return correlation)
+on full complete pool as marginal descriptive associations only.
+Calendar-year/subperiod and concentration checks; 12-month moving-block
+bootstrap of paired per-candidate net differences (2,000 draws, seed 42,
+resample full monthly sums/counts including empty months), descriptive
+uncertainty only given shared stocks, repeated exploration and nonstationarity.
+No learning, parameter search or independent holdout claim.
+
+## Step 11: limited combinations (B1)
+
+User approved exactly three combinations based on earlier hypotheses:
+cap 30 + expiry off, 126-session formation + expiry off, economic ranking
++ expiry off. Use previously saved exact pair snapshots (cap_v1/cap30,
+formation_v1/w126, ranking_v1/economic) and same engine/costs; change only
+expiry for each. Compare to each exact expiry-on base with identical
+calendar (126 uses its later 2002-01-31 common start), control and
+expiry-off control as context. Check timing, costs, marked terminal P&L,
+matched entries where possible, concentration/top-five and calendar
+subperiods. No search over additional combinations, no claim that the
+best historical arm is validated. Retain frozen control unless genuinely
+independent evaluation supports replacement.

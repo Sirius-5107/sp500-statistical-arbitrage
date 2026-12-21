@@ -19,6 +19,8 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 - `run_opportunity_ranking.py`, `analyze_ranking_outcomes.py`: three fixed-capacity ranking arms and terminal-mark/concentration audit.
 - `run_opportunity_correlation.py`: correlation bridge and pure correlation selection, same execution (requires R1 control reference).
 - `analyze_spread_persistence.py`: matched frozen-spread forward analysis.
+- `run_economic_tradability.py`: matched portfolios and independent first-touch outcomes across R1 eligible pool.
+- `run_opportunity_combinations.py`: exactly three fixed expiry-off combinations, using saved C1/F1/R1 snapshots.
 - `download_market_benchmark.py`, `build_regime_features.py`: SPY and causal regime-feature construction.
 
 ## Historical and diagnostic tools (retained, not part of the primary pipeline)

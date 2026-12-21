@@ -1,0 +1,11 @@
+{
+  "qualified_total": 275,
+  "matched": 212,
+  "complete_event_matches": 212,
+  "mean_rejected_minus_qualified_net_candidate": -0.0006802531902706889,
+  "block_bootstrap_95pct": [
+    -0.0040746202887094055,
+    0.0019599005288920847
+  ],
+  "median_proxy_relative_gap": 0.04220960458146694
+}

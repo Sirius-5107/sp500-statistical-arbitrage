@@ -1,0 +1,9 @@
+group,reason,trade_count,net_pnl
+qualified,maximum_holding_period,13,-0.0110693971748852
+qualified,mean_reversion,26,0.131954643712085
+qualified,qualification_expiry,48,-0.048282907121143456
+qualified,stop_loss,24,-0.1145675280717377
+rejected,maximum_holding_period,21,0.008493915051278804
+rejected,mean_reversion,10,0.0853267570432478
+rejected,qualification_expiry,40,-0.019992657829400552
+rejected,stop_loss,13,-0.07873885073363901

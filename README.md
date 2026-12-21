@@ -22,6 +22,10 @@ A walk-forward investigation of same-sector pairs trading and whether market-reg
 | Equal-blend ranking | 300 | -23.11% | -0.239 | -32.20% |
 | Correlation bridge | 290 | -6.76% | -0.153 | -10.35% |
 | Pure correlation | 301 | -5.86% | -0.137 | -9.43% |
+| Matched FDR-qualified | 111 | -4.20% | -0.138 | -6.97% |
+| Matched FDR-rejected | 84 | -0.49% | -0.010 | -3.67% |
+| Cap 30 + expiry off | 156 | +10.33% | +0.259 | -4.15% |
+| Economic ranking + expiry off | 201 | +6.45% | +0.074 | -17.09% |
 
 All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs. The broader raw-p arm increases turnover without materially increasing gross P&L. These are exploratory historical comparisons, not evidence of out-of-sample profitability. The older 503-stock baseline and matched-placebo results remain separate (different input snapshot and engine).
 
@@ -29,13 +33,15 @@ Ranking results are exploratory: the economic-only arm has one terminal open pos
 
 Direct [persistence analysis](reports/opportunity_generation/PHASE25_PERSISTENCE_RESULTS.md) found higher short-run mean-band visits but greater long-run normalized deviations among qualified versus correlation-matched rejected pairs. Different formation spread scales and selection effects prevent causal interpretation.
 
+[H-E](reports/opportunity_generation/PHASE25_ECONOMIC_TRADABILITY_RESULTS.md) found that matched qualified snapshots had more entries and less-negative independent event outcomes but worse portfolio net return than economically matched rejections; uncertainty spans zero. [B1](reports/opportunity_generation/PHASE25_COMBINATIONS_RESULTS.md) found cap 30 + expiry off improved its historical base, but gains concentrate in 2008–12; no control replacement.
+
 Formation-window sensitivity uses a later common start (January 2002) and is documented separately in [F1](reports/opportunity_generation/PHASE25_FORMATION_RESULTS.md): 126/252/504 sessions generated 104/142/141 trades and +0.51%/-1.10%/-6.07% net return. These results are not directly comparable with the full-calendar table above.
 
 ## Research roadmap
 
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; no regime models fitted yet.
-3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window, regression direction and expiry complete; continuous ranking complete; correlation-only selection and persistence study complete; statistical qualification versus economic tradability (H-E) next, then limited combinations.
+3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window, regression direction and expiry complete; continuous ranking complete; correlation-only selection and persistence study complete; statistical qualification versus economic tradability (H-E) and limited combinations complete; opportunity research closed pending independent validation.
 4. **Regime models and economic evaluation — pending.** Volatility, KMeans and Gaussian HMM, causal filtering, control comparisons and dependence-aware inference.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).
