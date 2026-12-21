@@ -9,3 +9,5 @@ beautifulsoup4
 statsmodels
 scipy
 matplotlib
+scikit-learn==1.7.2
+hmmlearn==0.3.3

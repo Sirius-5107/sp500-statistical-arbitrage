@@ -100,3 +100,13 @@ def test_expiry_disabled_still_stops(tmp_path, monkeypatch):
     assert m["trade_count"] == 1
     assert t.loc[0,"exit_reason"] == "stop_loss"
     assert t.loc[0,"exit_date"] == "2026-03-03"
+
+
+def test_cash_reference_cannot_submit_pretest_signal(tmp_path, monkeypatch):
+    dates=pd.bdate_range("2026-02-02",periods=6)
+    m, _, t, e=run_path(tmp_path,monkeypatch,dates,[2.5,1.,2.5,0.,0.,0.],
+                       ["2026-01-30"],evaluation_start=dates[0],first_signal_date=dates[1])
+    assert m["trade_count"]==1
+    assert t.loc[0,"signal_date"]==str(dates[2].date())
+    assert t.loc[0,"entry_date"]==str(dates[3].date())
+    assert e.iloc[0].net_equity==1 and e.iloc[0].active_pairs==0

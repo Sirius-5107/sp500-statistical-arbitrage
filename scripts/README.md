@@ -21,6 +21,7 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 - `analyze_spread_persistence.py`: matched frozen-spread forward analysis.
 - `run_economic_tradability.py`: matched portfolios and independent first-touch outcomes across R1 eligible pool.
 - `run_opportunity_combinations.py`: exactly three fixed expiry-off combinations, using saved C1/F1/R1 snapshots.
+- `freeze_phase4_strategies.py`, `train_regime_models.py`: exact frozen-selection verification, common-date ungated references, train-only regime models and causal gates.
 - `download_market_benchmark.py`, `build_regime_features.py`: SPY and causal regime-feature construction.
 
 ## Historical and diagnostic tools (retained, not part of the primary pipeline)

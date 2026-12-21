@@ -1,8 +1,6 @@
 # Phase 4 implementation plan — regime models and validation
 
-Status: planned only. User requested preserving the original economic
-ranking alongside the original control and cap-30/expiry-off challenger.
-No model fit, gate, new backtest or robustness result yet.
+Status: 4.0 and 4.1 complete; [reference and model results](reports/regime/PHASE4_MODELS_RESULTS.md). User requested preserving the original economic ranking alongside the original control and cap-30/expiry-off challenger. Three common-date ungated references, 20 folds and 4,911 dated causal gates verified; no gated backtests or robustness results yet. Next 4.2 entry-gate integration.
 
 ## 4.0 Freeze comparisons and audit inputs
 

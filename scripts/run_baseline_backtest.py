@@ -298,6 +298,7 @@ def run_backtest(
     evaluation_start: pd.Timestamp | None = None,
     entry_threshold: float = ENTRY_Z,
     expire_on_qualification_loss: bool = True,
+    first_signal_date: pd.Timestamp | None = None,
 ) -> dict[str, float | int | str | None]:
     """Run one pair universe through the frozen portfolio engine."""
     if not EXIT_Z < entry_threshold < STOP_Z:
@@ -332,6 +333,9 @@ def run_backtest(
         if evaluation_start not in dates:
             raise ValueError("Explicit evaluation start must be a panel date")
         start_idx = dates.get_loc(evaluation_start)
+    if first_signal_date is not None:
+        if first_signal_date not in dates or first_signal_date < dates[start_idx]:
+            raise ValueError("First signal date must be a panel session on or after evaluation start")
 
     print("=" * 70)
     print(experiment_label)
@@ -455,7 +459,7 @@ def run_backtest(
         # the newly selected universe is already known at that close and may
         # therefore execute at the first open of the next month.
         occupied = set().union(*(p.tickers for p in positions.values())) if positions else set()
-        if i < len(dates) - 1:
+        if i < len(dates) - 1 and (first_signal_date is None or date >= first_signal_date):
             next_period = dates[i + 1].to_period("M")
             signal_universe = month_pairs.get(next_period, pd.DataFrame())
         else:
