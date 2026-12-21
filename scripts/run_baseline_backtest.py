@@ -299,6 +299,7 @@ def run_backtest(
     entry_threshold: float = ENTRY_Z,
     expire_on_qualification_loss: bool = True,
     first_signal_date: pd.Timestamp | None = None,
+    entry_gate: pd.Series | None = None,
 ) -> dict[str, float | int | str | None]:
     """Run one pair universe through the frozen portfolio engine."""
     if not EXIT_Z < entry_threshold < STOP_Z:
@@ -322,6 +323,7 @@ def run_backtest(
     signal_armed: dict[str, bool] = {}
     state_period: dict[str, pd.Period] = {}
     last_marks: dict[str, float] = {}
+    gate_rows: list[dict] = []
 
     first_evaluation = min(month_pairs)
     start_candidates = dates[dates.to_period("M") >= first_evaluation]
@@ -336,6 +338,17 @@ def run_backtest(
     if first_signal_date is not None:
         if first_signal_date not in dates or first_signal_date < dates[start_idx]:
             raise ValueError("First signal date must be a panel session on or after evaluation start")
+    if entry_gate is not None:
+        gate_start = dates[start_idx] if first_signal_date is None else first_signal_date
+        if (not isinstance(entry_gate, pd.Series)
+                or not isinstance(entry_gate.index, pd.DatetimeIndex)
+                or not entry_gate.index.is_unique
+                or not pd.api.types.is_bool_dtype(entry_gate.dtype)
+                or entry_gate.isna().any()
+                or not dates[dates >= gate_start].isin(entry_gate.index).all()):
+            raise ValueError("Entry gate must have unique dates and nonmissing boolean decisions for all signal sessions")
+        # Normalize to a keyed dictionary once, avoiding pandas lookups per signal.
+        gate_decisions = entry_gate.to_dict()
 
     print("=" * 70)
     print(experiment_label)
@@ -496,6 +509,14 @@ def run_backtest(
                     continue
 
                 if entry_threshold <= abs(current_z) < STOP_Z:
+                    if entry_gate is not None:
+                        allowed = bool(gate_decisions[date])
+                        gate_rows.append({"signal_date": date, "pair_id": pair_id,
+                                          "selection_date": pair["selection_date"],
+                                          "entry_z": current_z, "allowed": allowed})
+                        # The first touch has already been consumed above.
+                        if not allowed:
+                            continue
                     pending_entries.append({
                         "pair_id": pair_id, "dep": dep, "ind": ind, "sector": pair["sector"],
                         "selection_date": pair["selection_date"], "signal_date": date,
@@ -540,6 +561,9 @@ def run_backtest(
                            "exit_signal_date": str(p.exit_signal_date)} for p in positions.values()]
 
     results_dir.mkdir(parents=True, exist_ok=True)
+    if entry_gate is not None:
+        pd.DataFrame(gate_rows, columns=["signal_date", "pair_id", "selection_date", "entry_z", "allowed"]).to_csv(
+            results_dir / "gate_signals.csv", index=False)
     (results_dir / "terminal_positions.json").write_text(json.dumps(terminal_positions, indent=2))
     orders_df = pd.DataFrame(orders)
     trades_df = pd.DataFrame(trades)
