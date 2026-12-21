@@ -17,11 +17,13 @@ A walk-forward investigation of same-sector pairs trading and whether market-reg
 
 All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs. The broader raw-p arm increases turnover without materially increasing gross P&L. These are exploratory historical comparisons, not evidence of out-of-sample profitability. The older 503-stock baseline and matched-placebo results remain separate (different input snapshot and engine).
 
+Formation-window sensitivity uses a later common start (January 2002) and is documented separately in [F1](reports/opportunity_generation/PHASE25_FORMATION_RESULTS.md): 126/252/504 sessions generated 104/142/141 trades and +0.51%/-1.10%/-6.07% net return. These results are not directly comparable with the full-calendar table above.
+
 ## Research roadmap
 
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; no regime models fitted yet.
-3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap complete; formation window, regression direction, expiry and alternative selection next; limited combinations afterward.
+3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap and formation window complete; regression direction, expiry and alternative selection next; limited combinations afterward.
 4. **Regime models and economic evaluation — pending.** Volatility, KMeans and Gaussian HMM, causal filtering, control comparisons and dependence-aware inference.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).

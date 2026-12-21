@@ -158,6 +158,8 @@ def generate_sector_candidates(
     formation_returns: pd.DataFrame,
     sub_industry_map: dict[str, str],
     issuer_map: dict[str, str],
+    *,
+    minimum_pair_observations: int = MINIMUM_PAIR_OBSERVATIONS,
 ) -> list[dict]:
     """
     Generate unique correlation-filtered candidates
@@ -172,7 +174,7 @@ def generate_sector_candidates(
     ].copy()
 
     correlation = sector_returns.corr(
-        min_periods=MINIMUM_PAIR_OBSERVATIONS
+        min_periods=minimum_pair_observations
     )
 
     valid = sector_returns.notna().astype(int)
@@ -227,7 +229,7 @@ def generate_sector_candidates(
                 ]
             )
 
-            if observations < MINIMUM_PAIR_OBSERVATIONS:
+            if observations < minimum_pair_observations:
                 continue
 
             same_sub_industry = (

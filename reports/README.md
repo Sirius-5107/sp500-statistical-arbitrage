@@ -7,10 +7,10 @@
 | Data reconstruction | [Baseline reconstruction](BASELINE_RECONSTRUCTION.md) | Complete |
 | Execution corrections | [Entry-rule audit](ENTRY_RULE_AUDIT.md), [Control V2 results](CONTROL_V2_RESULTS.md) | Complete |
 | Regime design | [Phase 2 handoff](PHASE2_HANDOFF.md), [specification](../REGIME_EXPERIMENT_SPEC.md) | Inputs built; model fitting postponed |
-| Opportunity generation | [Q1 qualification](opportunity_generation/PHASE25_QUALIFICATION_RESULTS.md), [E1 entry](opportunity_generation/PHASE25_ENTRY_RESULTS.md), [C1 candidate cap](opportunity_generation/PHASE25_CAP_RESULTS.md) | Complete |
-| Next experiments | [Phase 2.5 handoff](opportunity_generation/PHASE25_HANDOFF.md), [protocol](../OPPORTUNITY_EXPERIMENT_SPEC.md) | Formation window next |
+| Opportunity generation | [Q1 qualification](opportunity_generation/PHASE25_QUALIFICATION_RESULTS.md), [E1 entry](opportunity_generation/PHASE25_ENTRY_RESULTS.md), [C1 candidate cap](opportunity_generation/PHASE25_CAP_RESULTS.md), [F1 formation window](opportunity_generation/PHASE25_FORMATION_RESULTS.md) | Complete |
+| Next experiments | [Phase 2.5 handoff](opportunity_generation/PHASE25_HANDOFF.md), [protocol](../OPPORTUNITY_EXPERIMENT_SPEC.md) | Regression direction next |
 
-Compact evidence: [qualification audit](opportunity_generation/qualification_audit.json), [Q1 comparison](opportunity_generation/qualification_comparison.csv), [E1 comparison](opportunity_generation/entry_comparison.csv), [C1 comparison](opportunity_generation/cap_comparison.csv).
+Compact evidence: [qualification audit](opportunity_generation/qualification_audit.json), [Q1 comparison](opportunity_generation/qualification_comparison.csv), [E1 comparison](opportunity_generation/entry_comparison.csv), [C1 comparison](opportunity_generation/cap_comparison.csv), [F1 comparison](opportunity_generation/formation_comparison.csv), [F1 signal funnel](opportunity_generation/formation_signal_funnel.csv).
 
 ## Historical upstream research (different sample)
 

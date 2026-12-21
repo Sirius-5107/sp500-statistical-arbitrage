@@ -54,3 +54,22 @@ qualification checks, 2 sigma entry and all Control V2 portfolio/cost rules.
 Use the original common evaluation calendar and require exact cap-20 control
 reproduction. Report all arms including risk, gross/net economics, counts and
 time coverage; do not equate more candidates with more viable opportunities.
+
+## Step 4: formation-window ablation (F1)
+
+User approved 126/252/504 trading sessions with proportional minimum overlap
+100/200/400 respectively (same 200/252 ratio). Security-level 252-session
+eligibility history remains fixed; only pair formation window and its
+proportional overlap change. Keep ranking, correlation threshold 0.50, top ten
+partners, initial 50 candidates per sector, final 20 candidate cap after
+price-observation ranking, bidirectional conservative p, monthly FDR 10%,
+hedge ratio, half-life, spread variation and trading/cost rules unchanged.
+For each month, rank candidate pool using original return-observation criteria,
+then rank the top 50 by observed formation-price counts as in the original
+pipeline. Test only the eventual top 20, since statistical p-values cannot
+influence this selection. Reuse frozen 252-day estimates after verifying
+sampled monthly selected keys and estimates against the original results.
+Common cash start is the first eligible month-end with at least 504 prior
+sessions; all arms end July 13, 2026. No earlier trades. Recompute each arm's
+FDR within its monthly test family; do not tune to returns. Preserve full
+monthly test records, common-date results, hashes and all variants.

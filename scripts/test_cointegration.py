@@ -240,6 +240,9 @@ def count_mean_crossings(
 def test_pair(
     candidate: pd.Series,
     close: pd.DataFrame,
+    *,
+    formation_window: int = FORMATION_WINDOW,
+    minimum_pair_observations: int = MINIMUM_PAIR_OBSERVATIONS,
 ) -> dict:
     """Run bidirectional cointegration tests on one pair."""
 
@@ -255,7 +258,7 @@ def test_pair(
     )
 
     prices = close.iloc[
-        location - FORMATION_WINDOW:
+        location - formation_window:
         location + 1
     ][[ticker_1, ticker_2]].dropna()
 
@@ -280,7 +283,7 @@ def test_pair(
         "formation_observations": observations,
     }
 
-    if observations < MINIMUM_PAIR_OBSERVATIONS:
+    if observations < minimum_pair_observations:
         return {
             **base_result,
             "test_status": "insufficient_observations",
