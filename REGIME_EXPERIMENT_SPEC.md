@@ -150,3 +150,7 @@ the same-date control exactly. If the limited event sample prevents strong
 inference, report a descriptive exploratory conclusion.
 
 No regime strategy has been fitted or evaluated as of this specification.
+
+## Phase 4 comparison extension (before fitting)
+
+The user requested two additional frozen exploratory selection/exit benchmarks: cap 30 with qualification expiry off (B1), and original R1 economic ranking with qualification expiry on. C0 and its three gated-versus-ungated comparisons remain primary. Fit the same regime states once per fold and apply the identical dated gates to all three strategies. See [Phase 4 plan](PHASE4_PLAN.md) for gates, robustness and deliverables. This extends the comparison matrix without altering the original primary protocol. No model fit or backtest has yet been run.

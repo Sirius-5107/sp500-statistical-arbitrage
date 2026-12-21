@@ -41,8 +41,8 @@ Formation-window sensitivity uses a later common start (January 2002) and is doc
 
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; no regime models fitted yet.
-3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window, regression direction and expiry complete; continuous ranking complete; correlation-only selection and persistence study complete; statistical qualification versus economic tradability (H-E) and limited combinations complete; opportunity research closed pending independent validation.
-4. **Regime models and economic evaluation — pending.** Volatility, KMeans and Gaussian HMM, causal filtering, control comparisons and dependence-aware inference.
+3. **Opportunity-generation diagnosis - complete.** All individual hypotheses, economic tradability and three limited combinations complete; opportunity research closed pending independent validation.
+4. **Regime models and economic evaluation - planned.** [Phase 4 plan](PHASE4_PLAN.md): original frozen control plus two exploratory challengers (cap 30 + expiry off and original economic ranking with expiry on); volatility, KMeans, Gaussian HMM, causal entry gating, costs, uncertainty, placebo and validation. No models fitted yet.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).
 
