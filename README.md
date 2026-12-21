@@ -11,6 +11,9 @@ A walk-forward investigation of same-sector pairs trading and whether market-reg
 | Raw p <= 0.05 | 1,321 | -43.63% | -0.557 | -46.56% |
 | Entry 1.5 sigma | 183 | -3.74% | -0.090 | -7.28% |
 | Entry 2.5 sigma | 102 | -1.80% | -0.059 | -5.03% |
+| Candidate cap 10 | 95 | -2.11% | -0.077 | -5.32% |
+| Candidate cap 30 | 157 | +5.00% | +0.141 | -5.80% |
+| Candidate cap 50 | 159 | -8.04% | -0.230 | -9.11% |
 
 All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs. The broader raw-p arm increases turnover without materially increasing gross P&L. These are exploratory historical comparisons, not evidence of out-of-sample profitability. The older 503-stock baseline and matched-placebo results remain separate (different input snapshot and engine).
 
@@ -18,7 +21,7 @@ All rows use the same 2001-02-28 to 2026-07-13 calendar, frozen prices and costs
 
 1. **Control reconstruction and engine validation — complete.** Timing, entry-state, data failure and qualification-expiry repairs; independent ledger reconciliation.
 2. **Regime feature construction and protocol — complete.** Four lag-safe market features, prescribed walk-forward folds; no regime models fitted yet.
-3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap, formation window, regression direction, expiry and alternative selection next; limited combinations afterward.
+3. **Opportunity-generation diagnosis — in progress.** Exact qualification funnel, FDR and entry ablations complete; candidate cap complete; formation window, regression direction, expiry and alternative selection next; limited combinations afterward.
 4. **Regime models and economic evaluation — pending.** Volatility, KMeans and Gaussian HMM, causal filtering, control comparisons and dependence-aware inference.
 
 Read the [report index](reports/README.md), [opportunity-generation protocol](OPPORTUNITY_EXPERIMENT_SPEC.md) and [regime experiment specification](REGIME_EXPERIMENT_SPEC.md).
@@ -51,3 +54,4 @@ These runners check against the existing frozen `data/results/control_v2` ledger
 Current constituents projected backward are not point-in-time membership; selection and survivorship biases affect all arms. Adjusted daily Yahoo data, simplified execution and short-borrow assumptions, sparse trade events and post-baseline exploration limit inference. No strategy is claimed deployable. The original research history is preserved in [BASELINE_RESULTS.md](reports/BASELINE_RESULTS.md) and [MATCHED_PLACEBO_RESULTS.md](reports/MATCHED_PLACEBO_RESULTS.md).
 
 MIT licensed.
+

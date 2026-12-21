@@ -21,3 +21,5 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 - `build_matched_placebo_pairs.py`, `run_matched_placebo_backtests.py`, `analyze_matched_placebo_outcomes.py`: upstream placebo study. Its original results use the upstream engine/data, not the corrected V2 engine; use the historical commit for exact upstream code.
 
 Run `python -m pytest -q tests` before changing engine behavior. No script is considered obsolete merely because it is not part of the current research phase.
+
+- un_opportunity_cap.py: candidate-cap ablation (monthly FDR recomputed per cap).

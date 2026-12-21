@@ -44,3 +44,13 @@ correlation-only selection. Define each before inspecting arm returns.
 Factor-residual selection is a separate model family. Compare selected
 two-way combinations in a predefined limited design; publish all results.
 
+
+## Step 3: candidate-cap ablation (C1)
+
+Compare 10, 20, 30 and 50 tested candidates per sector/month, using the
+existing 133,300 Engle-Granger results. Re-rank by original rules and recompute
+monthly BH correction for each cap; use the original 10% FDR and other
+qualification checks, 2 sigma entry and all Control V2 portfolio/cost rules.
+Use the original common evaluation calendar and require exact cap-20 control
+reproduction. Report all arms including risk, gross/net economics, counts and
+time coverage; do not equate more candidates with more viable opportunities.
