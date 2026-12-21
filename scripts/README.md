@@ -12,6 +12,7 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 
 - `run_opportunity_qualification.py`: FDR/raw-p ablation, with control reproduction.
 - `run_opportunity_entry.py`: entry threshold ablation, with control reproduction.
+- `run_opportunity_cap.py`: candidate-cap ablation with monthly FDR recomputed per cap.
 - `download_market_benchmark.py`, `build_regime_features.py`: SPY and causal regime-feature construction.
 
 ## Historical and diagnostic tools (retained, not part of the primary pipeline)
@@ -22,4 +23,3 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 
 Run `python -m pytest -q tests` before changing engine behavior. No script is considered obsolete merely because it is not part of the current research phase.
 
-- un_opportunity_cap.py: candidate-cap ablation (monthly FDR recomputed per cap).
