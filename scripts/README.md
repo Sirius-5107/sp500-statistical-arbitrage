@@ -23,6 +23,7 @@ Use the recorded reconstruction date cutoff and constituent snapshot, where avai
 - `run_opportunity_combinations.py`: exactly three fixed expiry-off combinations, using saved C1/F1/R1 snapshots.
 - `freeze_phase4_strategies.py`, `train_regime_models.py`: exact frozen-selection verification, common-date ungated references, train-only regime models and causal gates.
 - `run_regime_evaluation.py`, `analyze_regime_evaluation.py`: 12 frozen strategies/gates, exact always-allow, paired bootstrap and descriptive signal/cost attribution.
+- `run_regime_robustness.py`, `analyze_regime_robustness.py`: 12 actual doubled-cost runs, 597 predeclared shifted-gate C0 placebos with checkpoints and offset verification.
 - `download_market_benchmark.py`, `build_regime_features.py`: SPY and causal regime-feature construction.
 
 ## Historical and diagnostic tools (retained, not part of the primary pipeline)

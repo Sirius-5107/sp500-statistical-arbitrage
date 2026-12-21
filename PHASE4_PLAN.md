@@ -1,6 +1,6 @@
 # Phase 4 implementation plan — regime models and validation
 
-Status: 4.0 and 4.1 complete; [reference and model results](reports/regime/PHASE4_MODELS_RESULTS.md). User requested preserving the original economic ranking alongside the original control and cap-30/expiry-off challenger. Three common-date ungated references, 20 folds and 4,911 dated causal gates verified. 4.2–4.3 complete: [economic results](reports/regime/PHASE4_ECONOMIC_RESULTS.md); all nine gated arms underperform their references, paired bootstrap and fixed-fill cost attribution complete. Actual 2x-cost reruns and primary placebo pending; no further tuning.
+Status: 4.0 and 4.1 complete; [reference and model results](reports/regime/PHASE4_MODELS_RESULTS.md). User requested preserving the original economic ranking alongside the original control and cap-30/expiry-off challenger. Three common-date ungated references, 20 folds and 4,911 dated causal gates verified. 4.2–4.3 complete: [economic results](reports/regime/PHASE4_ECONOMIC_RESULTS.md); all nine gated arms underperform their references, paired bootstrap and fixed-fill cost attribution complete. 4.4–4.5 retrospective robustness and [final assessment](reports/FINAL_RESEARCH_ASSESSMENT.md) complete: all 12 2x-cost reruns and 597 primary placebos. Independent point-in-time/prospective validation remains unavailable; no further tuning.
 
 ## 4.0 Freeze comparisons and audit inputs
 

@@ -193,12 +193,13 @@ def close_position(
     prices: pd.Series,
     cash: float,
     reason: str,
+    execution_cost_rate: float = ONE_WAY_COST_RATE,
 ) -> tuple[float, dict, list[dict]]:
     pa = float(prices[pos.ticker_a])
     pb = float(prices[pos.ticker_b])
     sale_value = pos.shares_a * pa + pos.shares_b * pb
     exit_gross = abs(pos.shares_a * pa) + abs(pos.shares_b * pb)
-    exit_cost = exit_gross * ONE_WAY_COST_RATE
+    exit_cost = exit_gross * execution_cost_rate
     cash += sale_value - exit_cost
 
     entry_net = pos.shares_a * pos.entry_price_a + pos.shares_b * pos.entry_price_b
@@ -243,10 +244,10 @@ def close_position(
     orders = [
         {"date": date, "pair_id": pos.pair_id, "ticker": pos.ticker_a,
          "side": "SELL" if pos.shares_a > 0 else "BUY", "shares": abs(pos.shares_a),
-         "price": pa, "reason": reason, "cost": abs(pos.shares_a * pa) * ONE_WAY_COST_RATE},
+         "price": pa, "reason": reason, "cost": abs(pos.shares_a * pa) * execution_cost_rate},
         {"date": date, "pair_id": pos.pair_id, "ticker": pos.ticker_b,
          "side": "SELL" if pos.shares_b > 0 else "BUY", "shares": abs(pos.shares_b),
-         "price": pb, "reason": reason, "cost": abs(pos.shares_b * pb) * ONE_WAY_COST_RATE},
+         "price": pb, "reason": reason, "cost": abs(pos.shares_b * pb) * execution_cost_rate},
     ]
     return cash, trade, orders
 
@@ -300,8 +301,15 @@ def run_backtest(
     expire_on_qualification_loss: bool = True,
     first_signal_date: pd.Timestamp | None = None,
     entry_gate: pd.Series | None = None,
+    cost_multiplier: float = 1.0,
+    write_ledgers: bool = True,
+    quiet: bool = False,
 ) -> dict[str, float | int | str | None]:
     """Run one pair universe through the frozen portfolio engine."""
+    if not np.isfinite(cost_multiplier) or cost_multiplier < 0:
+        raise ValueError("Cost multiplier must be finite and nonnegative")
+    execution_rate = ONE_WAY_COST_RATE * cost_multiplier
+    borrow_rate = ANNUAL_BORROW_RATE * cost_multiplier
     if not EXIT_Z < entry_threshold < STOP_Z:
         raise ValueError("Entry threshold must lie strictly between exit and stop")
 
@@ -310,6 +318,10 @@ def run_backtest(
     )
     month_pairs = pair_map_for_month(pairs)
     dates = close_prices.index
+    periods = dates.to_period('M')
+    empty_universe = pairs.iloc[:0]
+    ids_by_period = {period: set(frame['pair_id']) for period, frame in month_pairs.items()}
+    empty_ids = set()
     positions: dict[str, Position] = {}
     cash = INITIAL_EQUITY
     cumulative_borrow = 0.0
@@ -350,22 +362,22 @@ def run_backtest(
         # Normalize to a keyed dictionary once, avoiding pandas lookups per signal.
         gate_decisions = entry_gate.to_dict()
 
-    print("=" * 70)
-    print(experiment_label)
-    print("=" * 70)
-    print(f"Dates       : {dates[start_idx].date()} to {dates[-1].date()}")
-    print(f"Pair rows   : {len(pairs):,}")
-    print(f"Entry/exit : {entry_threshold:.1f} / {EXIT_Z:.1f}")
-    print(f"Stop/limit : {STOP_Z:.1f} / {MAX_HOLDING_SESSIONS} sessions")
-    print()
+    if not quiet:
+        print("=" * 70)
+        print(experiment_label)
+        print("=" * 70)
+        print(f"Dates       : {dates[start_idx].date()} to {dates[-1].date()}")
+        print(f"Pair rows   : {len(pairs):,}")
+        print(f"Entry/exit : {entry_threshold:.1f} / {EXIT_Z:.1f}")
+        print(f"Stop/limit : {STOP_Z:.1f} / {MAX_HOLDING_SESSIONS} sessions")
+        print()
 
     for i in range(start_idx, len(dates)):
         date = dates[i]
         open_row = open_prices.loc[date]
         close_row = close_prices.loc[date]
-        period = date.to_period("M")
-        active_universe = month_pairs.get(period, pd.DataFrame())
-        active_ids = set(active_universe["pair_id"]) if not active_universe.empty else set()
+        period = periods[i]
+        active_ids = ids_by_period.get(period, empty_ids)
         open_marks, stale_open = mark_held_prices(positions, open_row, last_marks)
 
         # Exit orders generated at the previous close execute first.
@@ -381,7 +393,7 @@ def run_backtest(
             pa, pb = open_row[pos.ticker_a], open_row[pos.ticker_b]
             if not (valid_price(pa) and valid_price(pb)):
                 continue
-            cash, trade, exit_orders = close_position(pos, date, open_row, cash, reason)
+            cash, trade, exit_orders = close_position(pos, date, open_row, cash, reason, execution_rate)
             cumulative_execution += trade["execution_cost"] - pos.entry_cost
             trades.append(trade)
             orders.extend(exit_orders)
@@ -420,7 +432,7 @@ def run_backtest(
             wb = -direction * beta / (1 + abs(beta))
             notional_a, notional_b = target_gross * wa, target_gross * wb
             shares_a, shares_b = notional_a / pa, notional_b / pb
-            entry_cost = target_gross * ONE_WAY_COST_RATE
+            entry_cost = target_gross * execution_rate
             cash -= shares_a * pa + shares_b * pb + entry_cost
             cumulative_execution += entry_cost
             pos = Position(
@@ -441,14 +453,14 @@ def run_backtest(
                 orders.append({"date": date, "pair_id": pos.pair_id, "ticker": ticker,
                                "side": "BUY" if shares > 0 else "SELL", "shares": abs(shares),
                                "price": float(price), "reason": "entry",
-                               "cost": abs(shares * price) * ONE_WAY_COST_RATE})
+                               "cost": abs(shares * price) * execution_rate})
         pending_entries = []
 
         # Accrue one trading day's borrow and evaluate exits at the close.
         close_marks, stale_close = mark_held_prices(positions, close_row, last_marks)
         for pos in positions.values():
             short_value = max(-pos.shares_a * close_marks[pos.ticker_a], 0) + max(-pos.shares_b * close_marks[pos.ticker_b], 0)
-            borrow = short_value * ANNUAL_BORROW_RATE / TRADING_DAYS
+            borrow = short_value * borrow_rate / TRADING_DAYS
             cash -= borrow
             pos.borrow_cost += borrow
             cumulative_borrow += borrow
@@ -473,11 +485,11 @@ def run_backtest(
         # therefore execute at the first open of the next month.
         occupied = set().union(*(p.tickers for p in positions.values())) if positions else set()
         if i < len(dates) - 1 and (first_signal_date is None or date >= first_signal_date):
-            next_period = dates[i + 1].to_period("M")
-            signal_universe = month_pairs.get(next_period, pd.DataFrame())
+            next_period = periods[i + 1]
+            signal_universe = month_pairs.get(next_period, empty_universe)
         else:
             next_period = period
-            signal_universe = pd.DataFrame()
+            signal_universe = empty_universe
 
         if not signal_universe.empty:
             for _, pair in signal_universe.iterrows():
@@ -550,7 +562,7 @@ def run_backtest(
                                   "stale_a": pos.ticker_a in stale_close, "stale_b": pos.ticker_b in stale_close,
                                   "pending_exit_reason": pos.pending_exit_reason})
 
-        if (i - start_idx + 1) % 500 == 0:
+        if not quiet and (i - start_idx + 1) % 500 == 0:
             print(f"Processed {i - start_idx + 1:,}/{len(dates) - start_idx:,} sessions")
 
     # Mark remaining positions explicitly at the dataset boundary; do not invent an unavailable next open.
@@ -560,6 +572,20 @@ def run_backtest(
                            "pending_exit_reason": p.pending_exit_reason,
                            "exit_signal_date": str(p.exit_signal_date)} for p in positions.values()]
 
+    # Compact placebo mode uses the identical simulation and metric arithmetic;
+    # it only omits filesystem ledgers and returns extra diagnostics.
+    if not write_ledgers:
+        e = pd.DataFrame(equity_rows)
+        t = pd.DataFrame(trades)
+        metrics = performance_metrics(e, t)
+        metrics["positions_open_at_dataset_end"] = len(positions)
+        metrics["mean_daily_net"] = float(e.net_equity.pct_change().dropna().mean())
+        metrics["all_execution_cost"] = float(cumulative_execution)
+        metrics["all_borrow_cost"] = float(cumulative_borrow)
+        metrics["gate_blocked_signals"] = sum(not row["allowed"] for row in gate_rows)
+        metrics["gate_candidate_signals"] = len(gate_rows)
+        metrics["entry_events"] = len(trades) + len(positions)
+        return metrics
     results_dir.mkdir(parents=True, exist_ok=True)
     if entry_gate is not None:
         pd.DataFrame(gate_rows, columns=["signal_date", "pair_id", "selection_date", "entry_z", "allowed"]).to_csv(

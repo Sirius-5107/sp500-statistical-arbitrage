@@ -149,3 +149,5 @@ python -m pytest -q tests
 pair metrics and gate-signal audit in data/results/phase4_v1/evaluation/.
 No generated market data or trading ledger committed. Placebos and
 actual doubled-cost reruns not yet run.
+
+**Later closeout:** [Actual doubled-cost reruns and all 597 placebos](PHASE4_ROBUSTNESS_RESULTS.md) completed after this report. Earlier fixed-fill attribution and pending statements describe the prior checkpoint.
